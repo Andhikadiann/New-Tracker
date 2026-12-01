@@ -39,7 +39,13 @@ h2{font-size:11px;font-weight:600;color:var(--mu);letter-spacing:.07em;text-tran
 .stick{position:sticky;top:var(--hdh,56px);z-index:4;background:var(--bg);margin:0 -12px 8px;padding:2px 12px 6px}
 .stick .card{margin-bottom:8px}.stick .seg{margin-bottom:8px}.stick input{margin-bottom:6px}
 .chips.sc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chips.sc::-webkit-scrollbar{display:none}
-.btn.sm{padding:6px 10px;font-size:12.5px;border-radius:10px}.stats b{display:block;font-size:13px}
+.btn.sm{padding:6px 10px;font-size:12.5px;border-radius:10px}
+.pop{position:absolute;right:12px;top:58px;z-index:6;background:var(--s2);border:1px solid var(--ln);border-radius:14px;padding:6px;min-width:210px;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+.pop button{display:flex;justify-content:space-between;gap:12px;width:100%;background:0;border:0;color:var(--tx);padding:9px 10px;border-radius:10px;font:inherit;cursor:pointer}
+.pop button.on{background:var(--ac);color:#000;font-weight:600}.pop button.on .mu{color:#000}
+.popbk{position:fixed;inset:0;z-index:3}
+.chart2{height:110px;margin-top:8px}.chart2 svg{width:100%;height:100%}
+.cax{display:flex;justify-content:space-between;font-size:11px;color:var(--mu);margin-top:2px}.stats b{display:block;font-size:13px}
 .chips{display:flex;gap:6px;margin-top:10px}
 .chip{padding:5px 11px;border-radius:99px;background:var(--s2);color:var(--mu);border:0;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
 .chip.on{background:var(--ac);color:#000;font-weight:600}
@@ -86,8 +92,9 @@ a{color:var(--ac)}
 <div id="fabw"></div>
 <nav id="nav" hidden></nav>
 <script>
-const APP_VERSION = '1.12.0', MIN_BACKEND = '1.12.0', BUILD = '2026-11-26';
+const APP_VERSION = '1.13.0', MIN_BACKEND = '1.13.0', BUILD = '2026-11-27';
 const CHANGES = [
+  ['1.13.0', 'Grafik harga tiap emiten dan kinerja nilai total saham, filter kategori wallet jadi dropdown (EVM, Solana, Non-EVM, Exchange, Manual), tab Perlu klasifikasi.'],
   ['1.12.0', 'Kartu total lebih proporsional + perubahan 1 bulan, header Aset/Transaksi menempel, masa berlaku API key, kelola jaringan, log lebih bersih (fallback explorer, kurs IDR tanpa Indodax).'],
   ['1.11.0', 'Menu Saham (PnL), cache instan + muat manual, Wallet dipindah ke Aset, alokasi portofolio, USD/IDR + sembunyikan saldo, status sumber data, jadwal hemat API, aksi massal & ekspor CSV transaksi.'],
   ['1.10.0', 'Salin semua log, Robinhood Chain, Aset per jaringan, alamat wallet di posisi, rentang 1 tahun, Posisi & PnL dihapus.'],
@@ -137,7 +144,7 @@ const TABS = [
 const TITLES = { sum: 'Ringkasan', ast: 'Aset', trx: 'Transaksi', stk: 'Saham', set: 'Pengaturan' };
 const PAGES = { kon: 'Koneksi & keamanan', upd: 'Pembaruan', spam: 'Spam & disembunyikan', log: 'Log server', ttg: 'Tentang', quota: 'Kuota & limit API', src: 'Status sumber data', jad: 'Jadwal & hemat API' };
 const TY = [['buy', 'Beli'], ['sell', 'Jual'], ['in', 'Masuk'], ['out', 'Keluar'], ['move', 'Pindah internal']], TL = Object.fromEntries(TY);
-const S = { cur: localStorage.getItem('cur') === 'IDR' ? 'IDR' : 'USD', hide: localStorage.getItem('hide') === '1', alloc: 'port', sk: 'pos', tsq: '', pin: null, at: null, src: null, gm: 'asset', wf: '', quota: null, tab: 'sum', page: '', sub: { trx: 'hist', wal: 'all' }, cfg: null, d: null, logs: null, ign: null, upd: null, newer: false, q: '', cf: '', tq: '', tf: '', all: false, sp: false, hd: false, range: 30, hid: JSON.parse(localStorage.getItem('hid') || '[]') };
+const S = { wmenu: false, shr: 365, sperf: {}, shist: {}, cur: localStorage.getItem('cur') === 'IDR' ? 'IDR' : 'USD', hide: localStorage.getItem('hide') === '1', alloc: 'port', sk: 'pos', tsq: '', pin: null, at: null, src: null, gm: 'asset', wf: '', quota: null, tab: 'sum', page: '', sub: { trx: 'hist', wal: 'all' }, cfg: null, d: null, logs: null, ign: null, upd: null, newer: false, q: '', cf: '', tq: '', tf: '', all: false, sp: false, hd: false, range: 30, hid: JSON.parse(localStorage.getItem('hid') || '[]') };
 
 /* ---- kripto: URL + token hanya di perangkat; PIN opsional (PBKDF2 -> AES-GCM) ---- */
 const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
@@ -192,7 +199,7 @@ async function loadCache() {
   } catch (e) { /* cache rusak: abaikan */ }
 }
 async function load() {
-  try { S.d = await api('all'); S.at = Date.now(); await saveCache(); render(); }
+  try { S.d = await api('all'); S.at = Date.now(); S.sperf = {}; S.shist = {}; await saveCache(); render(); }
   catch (e) { toast(e.message === 'unauthorized' ? 'Token ditolak. Periksa di Pengaturan.' : 'Gagal memuat: ' + e.message); }
 }
 async function run(fn, ok) {
@@ -394,6 +401,7 @@ function vAst() {
     put(bar,
       S.cf ? H('button', { class: 'chip on', onclick: () => { S.cf = ''; fill(); } }, S.cf.toUpperCase() + ' ✕') : null,
       S.wf ? H('button', { class: 'chip on', onclick: () => { S.wf = ''; fill(); } }, S.wf + ' ✕') : null,
+      S.gm === 'wallet' && S.sub.wal !== 'all' ? H('button', { class: 'chip on', onclick: () => { S.sub.wal = 'all'; fill(); } }, (WCATS.find(x => x[0] === S.sub.wal) || ['', ''])[1] + ' ✕') : null,
       H('button', { class: 'chip' + (S.all ? ' on' : ''), onclick: () => { S.all = !S.all; fill(); } }, 'Tanpa harga ' + (p.unpriced || 0)),
       H('button', { class: 'chip' + (S.sp ? ' on' : ''), onclick: () => { S.sp = !S.sp; fill(); } }, 'Spam ' + (p.spam || 0)),
       S.hid.length ? H('button', { class: 'chip' + (S.hd ? ' on' : ''), onclick: () => { S.hd = !S.hd; fill(); } }, 'Disembunyikan ' + S.hid.length) : null);
@@ -410,11 +418,16 @@ function vAst() {
     }
   };
   fill();
+  const wc = k => k === 'all' ? S.d.wallets.length : S.d.wallets.filter(w => cat(w) === k).length;
   return H('div', {},
+    S.wmenu ? H('div', { class: 'popbk', onclick: () => { S.wmenu = false; render(); } }) : null,
     H('div', { class: 'stick' },
-      H('div', { class: 'card' }, seg([['asset', 'Per aset'], ['chain', 'Per jaringan'], ['wallet', 'Per wallet']], S.gm, k => { S.gm = k; render(); }),
+      H('div', { class: 'card' },
+        H('div', { class: 'seg' },
+          [['asset', 'Per aset'], ['chain', 'Per jaringan']].map(x => H('button', { class: S.gm === x[0] ? 'on' : '', onclick: () => { S.gm = x[0]; S.wmenu = false; render(); } }, x[1])),
+          H('button', { class: S.gm === 'wallet' ? 'on' : '', onclick: () => { if (S.gm !== 'wallet') { S.gm = 'wallet'; S.wmenu = false; } else S.wmenu = !S.wmenu; render(); } }, 'Per wallet ▾')),
         H('input', { placeholder: 'Cari simbol, nama, jaringan, wallet…', value: S.q, oninput: e => { S.q = e.target.value; fill(); } }), bar),
-      S.gm === 'wallet' ? seg([['all', 'Semua'], ['evm', 'EVM'], ['net', 'Jaringan'], ['ex', 'Exchange'], ['man', 'Manual']], S.sub.wal, k => { S.sub.wal = k; render(); }) : null),
+      S.wmenu && S.gm === 'wallet' ? H('div', { class: 'pop' }, WCATS.map(x => H('button', { class: S.sub.wal === x[0] ? 'on' : '', onclick: () => { S.sub.wal = x[0]; S.wmenu = false; render(); } }, H('span', {}, x[1]), H('span', { class: 'mu' }, wc(x[0]))))) : null),
     S.gm === 'wallet' ? H('div', { class: 'btns', style: 'margin-bottom:10px' }, H('button', { class: 'btn sec', onclick: walAdd }, '+ Tambah wallet')) : null,
     box);
 }
@@ -455,7 +468,7 @@ function csvExport(list) {
 function vTrx() {
   if (!S.d) return load0();
   const all = S.d.transactions, rev = all.filter(t => (t.type === 'in' || t.type === 'out') && t.source && t.source !== 'manual'), sub = S.sub.trx;
-  const head = seg([['hist', 'Riwayat'], ['rev', 'Ditinjau ' + rev.length]], sub, k => { S.sub.trx = k; render(); });
+  const head = seg([['hist', 'Riwayat'], ['rev', 'Perlu klasifikasi ' + rev.length]], sub, k => { S.sub.trx = k; render(); });
   const box = H('div', { class: 'card' }), cnt = H('div', { class: 'mu', style: 'font-size:12px;padding-top:2px' });
   let cur = [];
   const bar = H('div', { class: 'chips sc', style: 'margin:0 0 4px' },
@@ -484,6 +497,7 @@ function vTrx() {
   fill();
   return H('div', {},
     H('div', { class: 'stick' }, head,
+      sub === 'rev' ? H('p', { class: 'mu', style: 'font-size:12px;margin:0 0 6px' }, 'Transfer otomatis yang masih berstatus Masuk/Keluar. Ubah menjadi Beli, Jual, atau Pindah internal.') : null,
       H('div', { class: 'btns', style: 'margin-bottom:6px;gap:6px' }, H('button', { class: 'btn sec sm', onclick: csvImport }, 'Impor CSV'), H('button', { class: 'btn sec sm', onclick: txForm }, '+ Manual'),
         H('button', { class: 'btn sec sm', onclick: () => cur.length ? csvExport(cur) : toast('Tidak ada data untuk diekspor') }, 'Ekspor CSV'),
         sub === 'rev' ? [H('button', { class: 'btn sec sm', onclick: () => bulk('type', 'move') }, 'Semua → Internal'), H('button', { class: 'btn del sm', onclick: () => bulk('delete') }, 'Hapus semua')] : null),
@@ -647,8 +661,9 @@ function csvImport() {
 }
 
 /* ---- 4. wallet (per kategori) ---- */
-const cat = w => /^manual$/i.test(w.chain) ? 'man' : /^(mexc|indodax)$/i.test(w.chain) ? 'ex' : (/^evm$/i.test(w.chain) || /^0x[0-9a-fA-F]{40}$/.test(w.address || '')) ? 'evm' : 'net';
-const CATN = { evm: 'EVM', net: 'Jaringan lain', ex: 'Exchange', man: 'Manual' };
+const cat = w => /^manual$/i.test(w.chain) ? 'man' : /^(mexc|indodax)$/i.test(w.chain) ? 'ex' : (/^evm$/i.test(w.chain) || /^0x[0-9a-fA-F]{40}$/.test(w.address || '')) ? 'evm' : (/^sol(ana)?$/i.test(w.chain) || (!w.chain && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w.address || ''))) ? 'sol' : 'net';
+const CATN = { evm: 'EVM', sol: 'Solana', net: 'Non-EVM lainnya', ex: 'Exchange', man: 'Manual' };
+const WCATS = [['all', 'Semua'], ['evm', 'EVM'], ['sol', 'Solana'], ['net', 'Non-EVM lainnya'], ['ex', 'Exchange'], ['man', 'Manual']];
 function walSheet(w) {
   const hs = S.d.portfolio.holdings.filter(x => x.wallet === w.label).sort((a, b) => b.usd - a.usd), man = cat(w) === 'man';
   const sym = H('input', { placeholder: 'Simbol, mis. SUI' }), amt = H('input', { type: 'number', step: 'any', min: '0', placeholder: 'Jumlah' });
@@ -688,16 +703,65 @@ function walAdd() {
 }
 /* ---- saham: transaksi manual, harga online, PnL ---- */
 const curOf = tk => ((S.d.stocks.positions.find(x => x.ticker === tk) || {}).cur) || (/^IDX:/.test(tk) ? 'IDR' : 'USD');
+const SR = [[30, '1B'], [90, '3B'], [365, '1T'], [0, 'Semua']];
+function lineChart(series, o) {
+  o = o || {};
+  series = series.map(s => Object.assign({}, s, { pts: (s.pts || []).filter(p => isFinite(p[0]) && isFinite(p[1])) })).filter(s => s.pts.length);
+  const all = series.reduce((a, s) => a.concat(s.pts), []);
+  if (!series.length || all.length < 2) return H('p', { class: 'mu', style: 'margin:8px 0' }, o.empty || 'Belum cukup data untuk grafik.');
+  const t0 = Math.min(...all.map(p => p[0])), t1 = Math.max(...all.map(p => p[0])), vs = all.map(p => p[1]), mn = Math.min(...vs), mx = Math.max(...vs);
+  const X = t => ((t - t0) / (t1 - t0 || 1) * 300).toFixed(1), Y = v => (80 - (mx === mn ? .5 : (v - mn) / (mx - mn)) * 70).toFixed(1);
+  const path = pts => pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]) + ' ' + Y(p[1])).join('');
+  const cols = ['#34d399', '#fbbf24', '#60a5fa'], fmt = o.fmt || String, dfmt = t => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: '2-digit' });
+  const s0 = series[0].pts;
+  let svg = '<svg viewBox="0 0 300 90" preserveAspectRatio="none"><defs><linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".25"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></linearGradient></defs>';
+  if (s0.length > 1) svg += '<path d="' + path(s0) + 'L' + X(s0[s0.length - 1][0]) + ' 90L' + X(s0[0][0]) + ' 90Z" fill="url(#gc)"/>';
+  series.forEach((s, i) => { if (s.pts.length > 1) svg += '<path d="' + path(s.pts) + '" fill="none" stroke="' + cols[i % 3] + '" stroke-width="2" vector-effect="non-scaling-stroke"' + (s.dash ? ' stroke-dasharray="4 3"' : '') + '/>'; });
+  const w = H('div', { class: 'chart2' });
+  w.innerHTML = svg + '</svg>';
+  return H('div', {}, w,
+    H('div', { class: 'cax' }, H('span', {}, 'Maks ' + fmt(mx)), H('span', {}, 'Min ' + fmt(mn))),
+    H('div', { class: 'cax' }, H('span', {}, dfmt(t0)), H('span', {}, dfmt(t1))),
+    series.length > 1 ? H('div', { class: 'cax', style: 'margin-top:4px;justify-content:flex-start;gap:14px' }, series.map((s, i) => H('span', { style: 'color:' + cols[i % 3] }, (s.dash ? '┄ ' : '— ') + (s.label || '')))) : null);
+}
+function loadPerf(days) {
+  S.sperf[days] = 'loading';
+  api('stockPerf', { days }).then(r => { S.sperf[days] = r; if (S.tab === 'stk') render(); }).catch(e => { S.sperf[days] = { err: e.message }; if (S.tab === 'stk') render(); });
+}
+function perfCard() {
+  const d = S.sperf[S.shr];
+  if (d === undefined) loadPerf(S.shr);
+  let body;
+  if (d === undefined || d === 'loading') body = H('p', { class: 'mu', style: 'margin:8px 0' }, 'Memuat grafik…');
+  else if (d.err) body = H('p', { class: 'mu', style: 'margin:8px 0' }, 'Grafik belum tersedia: ' + d.err);
+  else body = H('div', {},
+    lineChart([{ pts: d.pts.map(p => [p[0], p[1]]), label: 'Nilai' }, { pts: d.pts.map(p => [p[0], p[2]]), dash: true, label: 'Modal' }], { fmt: usd, empty: 'Belum cukup data: butuh transaksi dan riwayat harga.' }),
+    d.missing && d.missing.length ? H('p', { class: 'warn', style: 'font-size:12px;margin-top:6px' }, 'Riwayat harga tidak ditemukan untuk: ' + d.missing.join(', ') + ' (tidak ikut grafik).') : null);
+  return H('div', { class: 'card' }, H('h2', {}, 'Kinerja nilai saham', H('div', { class: 'chips', style: 'margin:0' }, SR.map(x => H('button', { class: 'chip sm' + (S.shr === x[0] ? ' on' : ''), onclick: () => { S.shr = x[0]; render(); } }, x[1])))), body);
+}
 function stkSheet(x) {
+  const chBox = H('div', {}), chips = H('div', { class: 'chips', style: 'margin:8px 0 0' }), rng = { v: 90 };
+  const draw = async () => {
+    put(chips, SR.filter(r => r[0] > 0).map(r => H('button', { class: 'chip sm' + (rng.v === r[0] ? ' on' : ''), onclick: () => { rng.v = r[0]; draw(); } }, r[1])));
+    put(chBox, H('p', { class: 'mu', style: 'margin:8px 0' }, 'Memuat grafik harga…'));
+    try {
+      const key = x.ticker + '|' + rng.v, r = S.shist[key] || (S.shist[key] = await api('stockHist', { ticker: x.ticker, days: rng.v }));
+      const ser = [{ pts: r.pts, label: 'Harga' }];
+      if (x.avg > 0 && r.pts.length > 1) ser.push({ pts: [[r.pts[0][0], x.avg], [r.pts[r.pts.length - 1][0], x.avg]], dash: true, label: 'Rata-rata beli' });
+      put(chBox, lineChart(ser, { fmt: v => mny(v, x.cur), empty: 'Riwayat harga belum tersedia untuk ticker ini.' }));
+    } catch (e) { delete S.shist[x.ticker + '|' + rng.v]; put(chBox, H('p', { class: 'mu', style: 'margin:8px 0' }, 'Grafik belum tersedia: ' + e.message)); }
+  };
   modal(x.ticker.split(':').pop(), H('p', { class: 'mu', style: 'margin-bottom:8px' }, (x.name ? x.name + ' · ' : '') + x.ticker),
     H('div', { class: 'grid2', style: 'margin-bottom:8px' },
       H('div', { class: 'card' }, H('div', { class: 'mu' }, 'Harga'), H('b', {}, x.priced ? mny(x.price, x.cur) : '–'), x.chg != null ? H('span', { class: x.chg >= 0 ? 'up' : 'dn' }, ' ' + pct(x.chg)) : null),
       H('div', { class: 'card' }, H('div', { class: 'mu' }, 'Jumlah'), H('b', {}, qty(x.qty) + ' lbr'))),
-    kv('Rata-rata beli', mny(x.avg, x.cur)), kv('Modal', mny(x.cost, x.cur)), kv('Nilai', x.priced ? mny(x.value, x.cur) : '–'),
-    kv('PnL belum terealisasi', x.priced ? mny(x.unreal, x.cur) + ' (' + pct(x.roi) + ')' : '–'), kv('PnL terealisasi', mny(x.realized, x.cur)), kv('Hari ini', x.priced ? mny(x.day, x.cur) : '–'),
+    chips, chBox,
+    H('div', { style: 'margin-top:8px' }, kv('Rata-rata beli', mny(x.avg, x.cur)), kv('Modal', mny(x.cost, x.cur)), kv('Nilai', x.priced ? mny(x.value, x.cur) : '–'),
+      kv('PnL belum terealisasi', x.priced ? mny(x.unreal, x.cur) + ' (' + pct(x.roi) + ')' : '–'), kv('PnL terealisasi', mny(x.realized, x.cur)), kv('Hari ini', x.priced ? mny(x.day, x.cur) : '–')),
     H('div', { class: 'btns', style: 'margin-top:12px' },
       H('button', { class: 'btn', onclick: () => { closeSheet(); stkForm({ ticker: x.ticker, type: 'buy' }); } }, 'Beli'),
       H('button', { class: 'btn sec', onclick: () => { closeSheet(); stkForm({ ticker: x.ticker, type: 'sell' }); } }, 'Jual')));
+  draw();
 }
 function stkTxSheet(t) {
   const ty = H('select', {}, [['buy', 'Beli'], ['sell', 'Jual']].map(x => H('option', { value: x[0], selected: x[0] === t.type }, x[1])));
@@ -759,7 +823,7 @@ function vStk() {
         return r;
       }) : H('p', { class: 'mu' }, 'Belum ada posisi. Ketuk + untuk mencatat pembelian pertama.'));
   }
-  return H('div', {}, head, seg([['pos', 'Posisi'], ['his', 'Riwayat']], sub, k => { S.sk = k; render(); }), body);
+  return H('div', {}, head, perfCard(), seg([['pos', 'Posisi'], ['his', 'Riwayat']], sub, k => { S.sk = k; render(); }), body);
 }
 
 /* ---- 5. pengaturan (berjenjang) ---- */
@@ -919,7 +983,7 @@ function render() {
     H('button', { class: 'ib', title: 'Sync dan muat data terbaru', onclick: () => run(() => api('sync'), 'Sync selesai') }, '↻'),
     H('button', { class: 'ib', onclick: () => go('set') }, '⚙', S.newer ? H('i', { class: 'pip' }) : null));
   put($('#app'), ({ sum: vSum, ast: vAst, trx: vTrx, stk: vStk, set: vSet })[S.tab]());
-  put($('#nav'), TABS.map(x => H('button', { class: S.tab === x[0] ? 'on' : '', onclick: () => { S.cf = ''; S.wf = ''; S.q = ''; S.tq = ''; S.tsq = ''; go(x[0]); } }, icon(x[2]), x[1])));
+  put($('#nav'), TABS.map(x => H('button', { class: S.tab === x[0] ? 'on' : '', onclick: () => { S.cf = ''; S.wf = ''; S.q = ''; S.tq = ''; S.tsq = ''; S.wmenu = false; go(x[0]); } }, icon(x[2]), x[1])));
   put($('#fabw'), S.tab === 'set' ? null : H('button', { id: 'fab', onclick: fabGo }, '+'));
   const hd = $('#hd');
   if (document.documentElement && hd && hd.offsetHeight) document.documentElement.style.setProperty('--hdh', hd.offsetHeight + 'px');
