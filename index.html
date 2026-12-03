@@ -84,16 +84,27 @@ a{color:var(--ac)}
 .toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:var(--s2);border:1px solid var(--ln);padding:9px 14px;border-radius:12px;font-size:13px;max-width:90vw;z-index:30}
 .gate{min-height:80vh;display:grid;place-items:center;padding:12px}.gate .card{width:100%;max-width:400px;padding:18px}
 .gate h1{font-size:20px;margin-bottom:6px}
+.skel{height:110px;margin-top:8px;border-radius:12px;background:linear-gradient(90deg,var(--s2) 25%,#1b2027 50%,var(--s2) 75%);background-size:200% 100%;animation:shm 1.3s ease-in-out infinite}
+@keyframes shm{to{background-position:-200% 0}}
+#bgb{position:fixed;top:0;left:0;right:0;height:2px;z-index:7;background:linear-gradient(90deg,transparent,var(--ac),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:bgm 1.2s linear infinite}
+@keyframes bgm{from{background-position:-40% 0}to{background-position:140% 0}}
+.bgt{font-size:11px;color:var(--mu);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tog{width:42px;height:24px;border-radius:12px;border:0;background:var(--s2);position:relative;cursor:pointer;flex:none;border:1px solid var(--ln)}
+.tog i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--mu);transition:left .15s}
+.tog.on{background:var(--ac)}.tog.on i{left:20px;background:#000}
+@media (prefers-reduced-motion:reduce){.skel,#bgb{animation:none}}
 </style>
 </head>
 <body>
 <header id="hd" hidden></header>
+<div id="bgb" hidden></div>
 <div id="app"></div>
 <div id="fabw"></div>
 <nav id="nav" hidden></nav>
 <script>
-const APP_VERSION = '1.13.0', MIN_BACKEND = '1.13.0', BUILD = '2026-11-27';
+const APP_VERSION = '1.14.0', MIN_BACKEND = '1.14.0', BUILD = '2026-12-03';
 const CHANGES = [
+  ['1.14.0', 'Pembaruan otomatis saat dibuka (A + B, opsi C di Pengaturan), grafik saham jauh lebih cepat (cache lokal, paralel, skeleton), menu baru Game untuk modal dan keuntungan Web3 / NFT / RMT.'],
   ['1.13.0', 'Grafik harga tiap emiten dan kinerja nilai total saham, filter kategori wallet jadi dropdown (EVM, Solana, Non-EVM, Exchange, Manual), tab Perlu klasifikasi.'],
   ['1.12.0', 'Kartu total lebih proporsional + perubahan 1 bulan, header Aset/Transaksi menempel, masa berlaku API key, kelola jaringan, log lebih bersih (fallback explorer, kurs IDR tanpa Indodax).'],
   ['1.11.0', 'Menu Saham (PnL), cache instan + muat manual, Wallet dipindah ke Aset, alokasi portofolio, USD/IDR + sembunyikan saldo, status sumber data, jadwal hemat API, aksi massal & ekspor CSV transaksi.'],
@@ -140,11 +151,12 @@ const TABS = [
   ['ast', 'Aset', '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5h4.5a1.5 1.5 0 0 1 0 3H9.5a1.5 1.5 0 0 0 0 3H15"/>'],
   ['trx', 'Transaksi', '<path d="M7 4v16M7 4L3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/>'],
   ['stk', 'Saham', '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'],
+  ['game', 'Game', '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4"/><path d="M15.5 11.5h.01M18 13.5h.01"/>'],
 ];
-const TITLES = { sum: 'Ringkasan', ast: 'Aset', trx: 'Transaksi', stk: 'Saham', set: 'Pengaturan' };
-const PAGES = { kon: 'Koneksi & keamanan', upd: 'Pembaruan', spam: 'Spam & disembunyikan', log: 'Log server', ttg: 'Tentang', quota: 'Kuota & limit API', src: 'Status sumber data', jad: 'Jadwal & hemat API' };
+const TITLES = { sum: 'Ringkasan', ast: 'Aset', trx: 'Transaksi', stk: 'Saham', game: 'Game', set: 'Pengaturan' };
+const PAGES = { kon: 'Koneksi & keamanan', upd: 'Pembaruan', spam: 'Spam & disembunyikan', log: 'Log server', ttg: 'Tentang', quota: 'Kuota & limit API', src: 'Status sumber data', jad: 'Jadwal & hemat API', aut: 'Pembaruan otomatis' };
 const TY = [['buy', 'Beli'], ['sell', 'Jual'], ['in', 'Masuk'], ['out', 'Keluar'], ['move', 'Pindah internal']], TL = Object.fromEntries(TY);
-const S = { wmenu: false, shr: 365, sperf: {}, shist: {}, cur: localStorage.getItem('cur') === 'IDR' ? 'IDR' : 'USD', hide: localStorage.getItem('hide') === '1', alloc: 'port', sk: 'pos', tsq: '', pin: null, at: null, src: null, gm: 'asset', wf: '', quota: null, tab: 'sum', page: '', sub: { trx: 'hist', wal: 'all' }, cfg: null, d: null, logs: null, ign: null, upd: null, newer: false, q: '', cf: '', tq: '', tf: '', all: false, sp: false, hd: false, range: 30, hid: JSON.parse(localStorage.getItem('hid') || '[]') };
+const S = { wmenu: false, shr: 365, sperf: {}, shist: {}, cur: localStorage.getItem('cur') === 'IDR' ? 'IDR' : 'USD', hide: localStorage.getItem('hide') === '1', alloc: 'port', sk: 'pos', tsq: '', pin: null, at: null, src: null, gm: 'asset', wf: '', quota: null, tab: 'sum', page: '', gk: 'sum', gp: '', gq: '', lg: 0, gen: 0, bg: '', dirty: false, sub: { trx: 'hist', wal: 'all' }, cfg: null, d: null, logs: null, ign: null, upd: null, newer: false, q: '', cf: '', tq: '', tf: '', all: false, sp: false, hd: false, range: 30, hid: JSON.parse(localStorage.getItem('hid') || '[]') };
 
 /* ---- kripto: URL + token hanya di perangkat; PIN opsional (PBKDF2 -> AES-GCM) ---- */
 const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
@@ -172,15 +184,51 @@ async function saveCfg(pin) {
   localStorage.removeItem('pf'); localStorage.removeItem('pf.enc'); S.pin = pin || null;
   await saveCfg0(pin);
   await saveCache();
+  SC.save();
 }
 
 /* ---- API ---- */
-async function api(action, data) {
-  const r = await fetch(S.cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({}, data, { action, token: S.cfg.token })) });
-  const j = await r.json();
-  if (j.error) throw new Error(j.error);
-  return j;
+async function api(action, data, ms) {
+  const ac = ms ? new AbortController() : null, tm = ms ? setTimeout(() => ac.abort(), ms) : 0;
+  try {
+    const r = await fetch(S.cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({}, data, { action, token: S.cfg.token })), signal: ac ? ac.signal : undefined });
+    const j = await r.json();
+    if (j.error) throw new Error(j.error);
+    return j;
+  } catch (e) { throw e && e.name === 'AbortError' ? new Error('waktu habis') : e; } finally { clearTimeout(tm); }
 }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---- cache grafik lokal (SWR): tampil instan dari cache, segarkan di latar bila lewat TTL ---- */
+const SCK = 'sc.v1', TTL = { hist: 30 * 6e4, perf: 15 * 6e4 }, INF = {};
+const SC = {
+  m: null, w: 0,
+  all() { if (!this.m) { try { this.m = JSON.parse(localStorage.getItem(SCK) || '{}'); } catch (e) { this.m = {}; } } return this.m; },
+  get(k) { return this.all()[k] || null; },
+  set(k, v) {
+    const m = this.all(); m[k] = { t: Date.now(), v };
+    const ks = Object.keys(m);
+    if (ks.length > 40) ks.sort((a, b) => m[a].t - m[b].t).slice(0, ks.length - 40).forEach(x => delete m[x]);
+    clearTimeout(this.w); this.w = setTimeout(() => this.save(), 400);
+  },
+  save() {
+    try {
+      const m = this.all(), o = {}, lock = !!localStorage.getItem('cfg.enc');
+      Object.keys(m).forEach(k => { if (!(lock && k.startsWith('perf|'))) o[k] = m[k]; });
+      localStorage.setItem(SCK, JSON.stringify(o));
+    } catch (e) { /* penyimpanan penuh: abaikan */ }
+  },
+  drop(p) { const m = this.all(); Object.keys(m).forEach(k => k.startsWith(p) && delete m[k]); this.save(); },
+};
+function swr(key, ttl, fetcher, cb) {
+  const c = SC.get(key), age = c ? Date.now() - c.t : Infinity;
+  if (c) cb({ v: c.v, age, state: age > ttl ? 'stale' : 'fresh' });
+  if (age <= ttl) return;
+  if (!navigator.onLine && c) return;
+  const p = INF[key] || (INF[key] = fetcher().then(v => { SC.set(key, v); return v; }).finally(() => { delete INF[key]; }));
+  p.then(v => cb({ v, age: 0, state: 'fresh' }), e => cb({ err: e.message, have: !!c }));
+}
+const invStk = () => { S.sperf = {}; SC.drop('perf|'); };
 const toast = m => { const t = H('div', { class: 'toast' }, m); document.body.append(t); setTimeout(() => t.remove(), 2800); };
 async function saveCache() {
   if (!S.d) return;
@@ -198,18 +246,65 @@ async function loadCache() {
     if (b) { S.d = b.d || b; S.at = b.at || null; }
   } catch (e) { /* cache rusak: abaikan */ }
 }
-async function load() {
-  try { S.d = await api('all'); S.at = Date.now(); S.sperf = {}; S.shist = {}; await saveCache(); render(); }
-  catch (e) { toast(e.message === 'unauthorized' ? 'Token ditolak. Periksa di Pengaturan.' : 'Gagal memuat: ' + e.message); }
+const busyUI = () => { const a = document.activeElement; return !!$('#sheet') || !!(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); };
+async function load(o) {
+  o = o || {};
+  const my = ++S.lg;
+  try {
+    const d = await api('all');
+    if (my !== S.lg) return false;
+    S.d = d; S.at = Date.now(); await saveCache();
+    if (o.bg && busyUI()) S.dirty = true; else render();
+    return true;
+  } catch (e) {
+    if (o.bg) { if (e.message === 'unauthorized') toast('Token ditolak. Periksa di Pengaturan.'); return false; }
+    toast(e.message === 'unauthorized' ? 'Token ditolak. Periksa di Pengaturan.' : 'Gagal memuat: ' + e.message);
+    return false;
+  }
+}
+
+/* ---- pembaruan otomatis saat dibuka: A (muat dari Sheet) + B (harga > 10 mnt) bawaan, C (sync wallet > 1 jam) opsional ---- */
+const AR = { ab: () => localStorage.getItem('ar.ab') !== '0', c: () => localStorage.getItem('ar.c') === '1' };
+function setBg(m) {
+  S.bg = m || '';
+  const e = $('#bgt'); if (e) e.textContent = S.bg;
+  $('#bgb').hidden = !S.bg;
+}
+const bgStop = () => { S.gen++; setBg(''); };
+async function autoOpen(skipA) {
+  if (S.auto || !S.cfg || !AR.ab()) return;
+  if (!navigator.onLine) { setBg('Offline · memakai cache'); setTimeout(() => { if (S.bg.startsWith('Offline')) setBg(''); }, 3500); return; }
+  S.auto = true;
+  const gen = ++S.gen, live = () => gen === S.gen;
+  try {
+    if (!skipA && !(S.at && Date.now() - S.at < 15000)) {
+      await sleep(1200); if (!live()) return;
+      setBg('Memuat data terbaru…');
+      await load({ bg: true }); if (!live()) return;
+    }
+    const m = (S.d && S.d.meta) || {};
+    if (!m.prices_at || Date.now() - m.prices_at > 6e5) {
+      setBg('Memperbarui harga…');
+      const r = await api('pricesIfStale', { maxAge: 6e5 }); if (!live()) return;
+      if (!r.skipped) await load({ bg: true }); if (!live()) return;
+    }
+    const m2 = (S.d && S.d.meta) || {};
+    if (AR.c() && (!m2.sync_at || Date.now() - m2.sync_at > 36e5)) {
+      setBg('Sinkron wallet…');
+      const r = await api('syncIfStale', { maxAge: 36e5 }); if (!live()) return;
+      if (!r.skipped) await load({ bg: true });
+    }
+  } catch (e) { /* server sibuk / offline: data cache tetap tampil */ }
+  finally { if (gen === S.gen) setBg(''); }
 }
 async function run(fn, ok) {
-  toast('Memproses…');
+  bgStop(); toast('Memproses…');
   try { await fn(); toast(ok); } catch (e) { toast(e.message); }
   await load();
 }
 
 /* ---- panel bawah ---- */
-const closeSheet = () => { const e = $('#sheet'); if (e) e.remove(); };
+const closeSheet = () => { const e = $('#sheet'); if (e) e.remove(); if (S.dirty) { S.dirty = false; render(); } };
 function sheet(title, ...kids) {
   closeSheet();
   document.body.append(H('div', { id: 'sheet' }, H('div', { class: 'bk', onclick: closeSheet }), H('div', { class: 'sh' }, H('div', { class: 'grab' }), H('h3', {}, title), kids)));
@@ -724,32 +819,53 @@ function lineChart(series, o) {
     H('div', { class: 'cax' }, H('span', {}, dfmt(t0)), H('span', {}, dfmt(t1))),
     series.length > 1 ? H('div', { class: 'cax', style: 'margin-top:4px;justify-content:flex-start;gap:14px' }, series.map((s, i) => H('span', { style: 'color:' + cols[i % 3] }, (s.dash ? '┄ ' : '— ') + (s.label || '')))) : null);
 }
-function loadPerf(days) {
-  S.sperf[days] = 'loading';
-  api('stockPerf', { days }).then(r => { S.sperf[days] = r; if (S.tab === 'stk') render(); }).catch(e => { S.sperf[days] = { err: e.message }; if (S.tab === 'stk') render(); });
+function prefetchStk() {
+  const st = S.d && S.d.stocks;
+  if (!st || !navigator.onLine || (S.pfAt && Date.now() - S.pfAt < TTL.hist)) return;
+  const tk = st.positions.filter(x => x.qty > 1e-9).slice(0, 10).map(x => x.ticker).filter(t => { const c = SC.get('hist|' + t + '|90'); return !c || Date.now() - c.t > TTL.hist; });
+  S.pfAt = Date.now();
+  if (!tk.length) return;
+  setTimeout(() => api('stockHistMany', { tickers: tk, days: 90 }, 40000).then(r => { Object.keys(r.map || {}).forEach(t => { if (r.map[t].pts.length > 1) SC.set('hist|' + t + '|90', r.map[t]); }); }).catch(() => { S.pfAt = 0; }), 800);
 }
 function perfCard() {
-  const d = S.sperf[S.shr];
-  if (d === undefined) loadPerf(S.shr);
+  const k = 'perf|' + S.shr;
+  if (!S.sperf[k]) {
+    S.sperf[k] = { loading: true };
+    swr(k, TTL.perf, () => api('stockPerf', { days: S.shr }, 45000), r => {
+      const o = S.sperf[k] || {};
+      S.sperf[k] = r.err ? Object.assign({}, o, { err: r.err, loading: false, state: 'err' }) : { v: r.v, state: r.state };
+      if (!r.err && r.state === 'fresh') prefetchStk();
+      if (S.tab === 'stk') render();
+    });
+  }
+  const d = S.sperf[k], v = d.v;
   let body;
-  if (d === undefined || d === 'loading') body = H('p', { class: 'mu', style: 'margin:8px 0' }, 'Memuat grafik…');
-  else if (d.err) body = H('p', { class: 'mu', style: 'margin:8px 0' }, 'Grafik belum tersedia: ' + d.err);
+  if (!v && !d.err) body = H('div', { class: 'skel' });
+  else if (!v) body = H('p', { class: 'mu', style: 'margin:8px 0' }, 'Grafik belum tersedia: ' + d.err);
   else body = H('div', {},
-    lineChart([{ pts: d.pts.map(p => [p[0], p[1]]), label: 'Nilai' }, { pts: d.pts.map(p => [p[0], p[2]]), dash: true, label: 'Modal' }], { fmt: usd, empty: 'Belum cukup data: butuh transaksi dan riwayat harga.' }),
-    d.missing && d.missing.length ? H('p', { class: 'warn', style: 'font-size:12px;margin-top:6px' }, 'Riwayat harga tidak ditemukan untuk: ' + d.missing.join(', ') + ' (tidak ikut grafik).') : null);
+    lineChart([{ pts: v.pts.map(p => [p[0], p[1]]), label: 'Nilai' }, { pts: v.pts.map(p => [p[0], p[2]]), dash: true, label: 'Modal' }], { fmt: usd, empty: 'Belum cukup data: butuh transaksi dan riwayat harga.' }),
+    v.missing && v.missing.length ? H('p', { class: 'warn', style: 'font-size:12px;margin-top:6px' }, 'Riwayat harga tidak ditemukan untuk: ' + v.missing.join(', ') + ' (tidak ikut grafik).') : null,
+    d.state === 'stale' ? H('p', { class: 'mu', style: 'font-size:11px;margin-top:4px' }, 'Memperbarui…') : null,
+    d.state === 'err' ? H('p', { class: 'mu', style: 'font-size:11px;margin-top:4px' }, 'Sumber lambat, memakai data tersimpan.') : null);
   return H('div', { class: 'card' }, H('h2', {}, 'Kinerja nilai saham', H('div', { class: 'chips', style: 'margin:0' }, SR.map(x => H('button', { class: 'chip sm' + (S.shr === x[0] ? ' on' : ''), onclick: () => { S.shr = x[0]; render(); } }, x[1])))), body);
 }
 function stkSheet(x) {
-  const chBox = H('div', {}), chips = H('div', { class: 'chips', style: 'margin:8px 0 0' }), rng = { v: 90 };
-  const draw = async () => {
-    put(chips, SR.filter(r => r[0] > 0).map(r => H('button', { class: 'chip sm' + (rng.v === r[0] ? ' on' : ''), onclick: () => { rng.v = r[0]; draw(); } }, r[1])));
-    put(chBox, H('p', { class: 'mu', style: 'margin:8px 0' }, 'Memuat grafik harga…'));
-    try {
-      const key = x.ticker + '|' + rng.v, r = S.shist[key] || (S.shist[key] = await api('stockHist', { ticker: x.ticker, days: rng.v }));
+  const chBox = H('div', {}), chips = H('div', { class: 'chips', style: 'margin:8px 0 0' }), rng = { v: 90, n: 0 };
+  const draw = () => {
+    const my = ++rng.n, key = 'hist|' + x.ticker + '|' + rng.v;
+    let last = null;
+    const paint = (r, note) => {
       const ser = [{ pts: r.pts, label: 'Harga' }];
       if (x.avg > 0 && r.pts.length > 1) ser.push({ pts: [[r.pts[0][0], x.avg], [r.pts[r.pts.length - 1][0], x.avg]], dash: true, label: 'Rata-rata beli' });
-      put(chBox, lineChart(ser, { fmt: v => mny(v, x.cur), empty: 'Riwayat harga belum tersedia untuk ticker ini.' }));
-    } catch (e) { delete S.shist[x.ticker + '|' + rng.v]; put(chBox, H('p', { class: 'mu', style: 'margin:8px 0' }, 'Grafik belum tersedia: ' + e.message)); }
+      put(chBox, lineChart(ser, { fmt: v => mny(v, x.cur), empty: 'Riwayat harga belum tersedia untuk ticker ini.' }), note ? H('p', { class: 'mu', style: 'font-size:11px;margin-top:4px' }, note) : null);
+    };
+    put(chips, SR.filter(r => r[0] > 0).map(r => H('button', { class: 'chip sm' + (rng.v === r[0] ? ' on' : ''), onclick: () => { rng.v = r[0]; draw(); } }, r[1])));
+    put(chBox, H('div', { class: 'skel' }));
+    swr(key, TTL.hist, () => api('stockHist', { ticker: x.ticker, days: rng.v }, 30000), r => {
+      if (my !== rng.n) return;
+      if (r.err) { if (last) paint(last, 'Sumber lambat, memakai data tersimpan.'); else put(chBox, H('p', { class: 'mu', style: 'margin:8px 0' }, 'Grafik belum tersedia: ' + r.err)); return; }
+      last = r.v; paint(r.v, r.state === 'stale' ? 'Memperbarui…' : '');
+    });
   };
   modal(x.ticker.split(':').pop(), H('p', { class: 'mu', style: 'margin-bottom:8px' }, (x.name ? x.name + ' · ' : '') + x.ticker),
     H('div', { class: 'grid2', style: 'margin-bottom:8px' },
@@ -770,8 +886,8 @@ function stkTxSheet(t) {
   const fe = H('input', { type: 'number', step: 'any', min: '0', value: t.fee || '', placeholder: 'Biaya' });
   modal(t.ticker.split(':').pop() + ' · ' + new Date(t.date).toLocaleDateString('id-ID'), ty, q, pr, fe,
     H('div', { class: 'btns' },
-      H('button', { class: 'btn', onclick: () => { closeSheet(); run(() => api('stockUpdate', { id: t.id, type: ty.value, qty: q.value, price: pr.value, fee: fe.value || 0 }), 'Diperbarui'); } }, 'Simpan'),
-      H('button', { class: 'btn del', onclick: () => confirm('Hapus transaksi ini?') && (closeSheet(), run(() => api('stockDel', { id: t.id }), 'Dihapus')) }, 'Hapus')));
+      H('button', { class: 'btn', onclick: () => { closeSheet(); invStk(); run(() => api('stockUpdate', { id: t.id, type: ty.value, qty: q.value, price: pr.value, fee: fe.value || 0 }), 'Diperbarui'); } }, 'Simpan'),
+      H('button', { class: 'btn del', onclick: () => confirm('Hapus transaksi ini?') && (closeSheet(), invStk(), run(() => api('stockDel', { id: t.id }), 'Dihapus')) }, 'Hapus')));
 }
 function stkForm(pre) {
   pre = pre || {};
@@ -780,7 +896,7 @@ function stkForm(pre) {
     const o = Object.fromEntries(new FormData(e.target)), tk = String(o.ticker).trim().toUpperCase();
     if (!/^[A-Z0-9.\-]+:[A-Z0-9.\-]+$/.test(tk)) return toast('Format ticker: BURSA:KODE, mis. IDX:BBCA');
     const body = { ticker: tk, type: o.type, qty: Number(o.qty) * (o.unit === 'lot' ? 100 : 1), price: o.price, fee: o.fee || 0, date: o.date, note: o.note };
-    closeSheet();
+    closeSheet(); invStk();
     run(async () => { const r = await api('stockAdd', body); if (r.priced === false) toast('Tersimpan, tetapi harga ticker ini belum ditemukan. Periksa penulisannya.'); }, 'Transaksi saham disimpan');
   } },
     H('input', { name: 'ticker', placeholder: 'Ticker, mis. IDX:BBCA atau NASDAQ:AAPL', value: pre.ticker || '', required: '', autocomplete: 'off' }),
@@ -824,6 +940,102 @@ function vStk() {
       }) : H('p', { class: 'mu' }, 'Belum ada posisi. Ketuk + untuk mencatat pembelian pertama.'));
   }
   return H('div', {}, head, perfCard(), seg([['pos', 'Posisi'], ['his', 'Riwayat']], sub, k => { S.sk = k; render(); }), body);
+}
+
+/* ---- game: modal & keuntungan manual (Web3 / NFT / RMT). Berdiri sendiri: tidak masuk total portofolio ---- */
+const GP = [['web3', 'Web3'], ['nft', 'NFT'], ['rmt', 'RMT']], GPL = Object.fromEntries(GP);
+const GCAT = { modal: ['Biaya masuk', 'Top-up / modal awal', 'Minting / beli aset', 'Fee', 'Lainnya'], hasil: ['Cashout RMT', 'Jual NFT / item', 'Reward / profit', 'Lainnya'] };
+const gEntries = () => (S.d && S.d.game && S.d.game.entries) || [];
+const gUsd = e => e.cur === 'IDR' ? (rateIdr() ? e.amount / rateIdr() : 0) : e.amount;
+function gSum(list) {
+  let m = 0, h = 0;
+  list.forEach(e => { if (e.kind === 'modal') m += gUsd(e); else h += gUsd(e); });
+  return { modal: m, hasil: h, net: h - m, roi: m > 0 ? (h - m) / m : null };
+}
+const gNet = s => (s.net >= 0 ? '+' : '') + usd(s.net);
+const gRoi = s => s.roi == null ? '–' : pct(s.roi);
+function gRow(e) {
+  return tap(row(e.game, (e.kind === 'modal' ? 'Modal' : 'Hasil') + ' · ' + (e.cat || '–') + ' · ' + e.account + ' · ' + GPL[e.path], (e.kind === 'modal' ? '−' : '+') + mny(e.amount, e.cur), e.note || '', e.kind === 'modal' ? 'dn' : 'up'), () => gameForm(e));
+}
+function gameForm(pre) {
+  pre = pre || {};
+  const ed = !!pre.id, es = gEntries(), uniq = k => Array.from(new Set(es.map(e => e[k]).filter(Boolean)));
+  const dl = (id, list) => H('datalist', { id }, list.map(v => H('option', { value: v })));
+  const kind = H('select', { name: 'kind' }, [['modal', 'Modal (pengeluaran)'], ['hasil', 'Hasil / keuntungan (pemasukan)']].map(x => H('option', { value: x[0], selected: x[0] === (pre.kind || 'modal') }, x[1])));
+  const cat = H('select', { name: 'cat' });
+  const fillCat = () => put(cat, GCAT[kind.value].map(c => H('option', { value: c, selected: c === pre.cat }, c)));
+  kind.onchange = fillCat; fillCat();
+  const f = H('form', { onsubmit: ev => {
+    ev.preventDefault();
+    const o = Object.fromEntries(new FormData(ev.target)), body = { game: o.game, account: o.account, path: o.path, kind: o.kind, cat: o.cat, amount: o.amount, cur: o.cur, date: o.date, note: o.note };
+    closeSheet();
+    run(() => api(ed ? 'gameUpdate' : 'gameAdd', ed ? Object.assign({ id: pre.id }, body) : body), ed ? 'Catatan diperbarui' : 'Catatan disimpan');
+  } },
+    H('input', { name: 'game', placeholder: 'Nama game, mis. Pixels', value: pre.game || '', required: '', autocomplete: 'off', list: 'dl-g' }),
+    H('input', { name: 'account', placeholder: 'Akun, mis. Akun 1 (kosong = Utama)', value: pre.account || '', autocomplete: 'off', list: 'dl-a' }),
+    dl('dl-g', uniq('game')), dl('dl-a', uniq('account')),
+    H('select', { name: 'path' }, GP.map(x => H('option', { value: x[0], selected: x[0] === (pre.path || 'web3') }, x[1]))),
+    kind, cat,
+    H('div', { style: 'display:flex;gap:8px' },
+      H('input', { name: 'amount', type: 'number', step: 'any', min: '0', placeholder: 'Nominal', value: pre.amount || '', required: '' }),
+      H('select', { name: 'cur', style: 'width:100px' }, ['USD', 'IDR'].map(c => H('option', { value: c, selected: c === (pre.cur || S.cur) }, c)))),
+    H('input', { name: 'date', type: 'date', value: (pre.date ? new Date(pre.date) : new Date()).toISOString().slice(0, 10) }),
+    H('input', { name: 'note', placeholder: 'Catatan', value: pre.note || '' }),
+    H('div', { class: 'btns' }, H('button', { class: 'btn', style: 'flex:1' }, 'Simpan'),
+      ed ? H('button', { type: 'button', class: 'btn del', onclick: () => confirm('Hapus catatan ini?') && (closeSheet(), run(() => api('gameDel', { id: pre.id }), 'Dihapus')) }, 'Hapus') : null));
+  if (ed) modal('Ubah catatan', f);
+  else sheet('Catat Game', H('p', { class: 'mu', style: 'margin-bottom:8px' }, 'Pencatatan manual. Modal = uang keluar (biaya masuk, top-up, minting, fee). Hasil = uang masuk (cashout, jual NFT/item, reward).'), f);
+}
+function gameDetail(g) {
+  const es = gEntries().filter(e => e.game === g && (!S.gp || e.path === S.gp)), t = gSum(es), by = {};
+  es.forEach(e => (by[e.account] = by[e.account] || []).push(e));
+  const accs = Object.keys(by).map(a => ({ a, es: by[a], s: gSum(by[a]) })).sort((x, y) => y.s.net - x.s.net);
+  sheet(g,
+    H('div', { class: 'stats3', style: 'margin:0 0 10px' }, H('div', { class: 'st3' }, H('span', { class: 'mu' }, 'Modal'), H('b', {}, usd(t.modal))), H('div', { class: 'st3' }, H('span', { class: 'mu' }, 'Hasil'), H('b', {}, usd(t.hasil))),
+      H('div', { class: 'st3' }, H('span', { class: 'mu' }, 'Bersih'), H('b', { class: t.net >= 0 ? 'up' : 'dn' }, gNet(t)), H('span', { class: 'mu', style: 'font-size:12px' }, 'ROI ' + gRoi(t)))),
+    H('h2', {}, 'Per akun'),
+    accs.map(x => row(x.a, Array.from(new Set(x.es.map(e => GPL[e.path]))).join('/') + ' · ' + x.es.length + ' catatan', gNet(x.s), 'Modal ' + usd(x.s.modal) + ' · ROI ' + gRoi(x.s), x.s.net >= 0 ? 'up' : 'dn')),
+    H('h2', { style: 'margin-top:12px' }, 'Catatan'),
+    es.slice(0, 60).map(gRow),
+    H('div', { class: 'btns', style: 'margin-top:12px' }, H('button', { class: 'btn', onclick: () => { closeSheet(); gameForm({ game: g }); } }, 'Tambah catatan')));
+}
+function vGame() {
+  if (!S.d) return load0();
+  if (!S.d.game) return H('div', { class: 'card mu' }, 'Data Game belum tersedia. Deploy Code.gs v' + APP_VERSION + ' sebagai versi baru, lalu tekan ↻.');
+  const all = gEntries(), list = all.filter(e => !S.gp || e.path === S.gp), t = gSum(list);
+  const noRate = list.some(e => e.cur === 'IDR') && !rateIdr();
+  const head = H('div', { class: 'card hero' }, H('div', { class: 'mu' }, 'Keuntungan bersih Game' + (S.gp ? ' · ' + GPL[S.gp] : '')),
+    H('div', { class: 'big ' + (t.net >= 0 ? 'up' : 'dn') }, gNet(t)),
+    H('div', { class: 'stats' },
+      H('div', {}, H('span', { class: 'mu' }, 'Total modal'), H('b', {}, usd(t.modal))),
+      H('div', {}, H('span', { class: 'mu' }, 'Total hasil'), H('b', {}, usd(t.hasil))),
+      H('div', {}, H('span', { class: 'mu' }, 'ROI'), H('b', { class: t.roi == null ? '' : t.roi >= 0 ? 'up' : 'dn' }, gRoi(t)))),
+    H('div', { class: 'mu', style: 'font-size:11px;margin-top:8px' }, 'Catatan manual · berdiri sendiri, tidak masuk total portofolio'),
+    noRate ? H('div', { class: 'warn', style: 'font-size:12px;margin-top:4px' }, '⚠ Kurs IDR belum tersedia, catatan IDR dihitung 0. Sync atau tekan ↻ dulu.') : null);
+  const chips = H('div', { class: 'chips sc', style: 'margin:0 0 10px' }, [['', 'Semua']].concat(GP).map(x => H('button', { class: 'chip' + (S.gp === x[0] ? ' on' : ''), onclick: () => { S.gp = x[0]; render(); } }, x[1])));
+  let body;
+  if (S.gk === 'his') {
+    const games = Array.from(new Set(list.map(e => e.game))).sort();
+    if (S.gq && games.indexOf(S.gq) < 0) S.gq = '';
+    const rows = []; let last = '';
+    list.filter(e => !S.gq || e.game === S.gq).slice(0, 200).forEach(e => {
+      const d = new Date(e.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+      if (d !== last) { rows.push(H('div', { class: 'dh' }, d)); last = d; }
+      rows.push(gRow(e));
+    });
+    body = H('div', { class: 'card' }, H('h2', {}, 'Riwayat catatan'),
+      games.length > 1 ? H('select', { onchange: e => { S.gq = e.target.value; render(); } }, [H('option', { value: '' }, 'Semua game')].concat(games.map(g => H('option', { value: g, selected: g === S.gq }, g)))) : null,
+      rows.length ? rows : H('p', { class: 'mu' }, 'Belum ada catatan. Ketuk + untuk mencatat modal atau hasil.'));
+  } else {
+    const by = {};
+    list.forEach(e => (by[e.game] = by[e.game] || []).push(e));
+    const gs = Object.keys(by).map(g => ({ g, es: by[g], s: gSum(by[g]) })).sort((a, b) => b.s.net - a.s.net);
+    body = H('div', { class: 'card' }, H('h2', {}, 'Per game', H('span', { class: 'mu', style: 'text-transform:none' }, gs.length + ' game')),
+      gs.length ? gs.map(x => tap(row(x.g, new Set(x.es.map(e => e.account)).size + ' akun · ' + Array.from(new Set(x.es.map(e => GPL[e.path]))).join('/'), gNet(x.s), 'Modal ' + usd(x.s.modal) + ' · ROI ' + gRoi(x.s), x.s.net >= 0 ? 'up' : 'dn'), () => gameDetail(x.g)))
+        : H('p', { class: 'mu' }, 'Belum ada catatan. Ketuk + untuk mencatat modal atau hasil pertama.'));
+  }
+  return H('div', {}, head, chips, seg([['sum', 'Per game'], ['his', 'Riwayat']], S.gk, k => { S.gk = k; render(); }), body,
+    H('p', { class: 'mu', style: 'padding:0 4px;font-size:11.5px' }, 'Disimpan di sheet Game, terpisah dari Wallet, Transaksi, dan Saham. Aset game yang tersimpan di wallet terlacak tetap muncul di Aset; catat di sini hanya modal dan hasil tunai agar tidak terhitung ganda.'));
 }
 
 /* ---- 5. pengaturan (berjenjang) ---- */
@@ -870,7 +1082,7 @@ function pKon() {
     H('div', { class: 'card' }, H('h2', {}, 'Koneksi'),
       H('p', { class: 'mu', style: 'margin-bottom:10px' }, 'Server: ' + new URL(S.cfg.url).host + ' · tersimpan di perangkat' + (locked ? ' (dienkripsi PIN)' : ' (tanpa PIN)')),
       H('div', { class: 'btns' },
-        H('button', { class: 'btn sec', onclick: () => { ['cfg', 'cfg.enc', 'pf', 'pf.enc'].forEach(k => localStorage.removeItem(k)); S.cfg = null; S.d = null; render(); } }, 'Ganti URL / token'),
+        H('button', { class: 'btn sec', onclick: () => { ['cfg', 'cfg.enc', 'pf', 'pf.enc', 'sc.v1'].forEach(k => localStorage.removeItem(k)); SC.m = null; S.sperf = {}; S.cfg = null; S.d = null; render(); } }, 'Ganti URL / token'),
         H('button', { class: 'btn del', onclick: () => { if (confirm('Hapus URL, token, dan cache dari perangkat ini?')) { localStorage.clear(); S.cfg = null; S.d = null; render(); } } }, 'Keluar'))),
     H('div', { class: 'card' }, H('h2', {}, 'Kunci PIN'), pin,
       H('div', { class: 'btns' },
@@ -952,24 +1164,33 @@ function pJad() {
     H('div', { class: 'card' }, H('h2', {}, 'Jadwal sinkron otomatis'),
       opts.map(o => tap(H('div', { class: 'row' }, H('span', { class: 'st ' + (o[0] === cur ? 'ok' : '') }), H('div', { class: 'g' }, H('b', {}, o[1]), H('span', { class: 'mu', style: 'white-space:normal' }, o[2]))),
         () => o[0] !== cur && confirm('Ubah jadwal ke ' + o[1] + '?') && run(() => api('schedule', { mode: o[0] }), 'Jadwal diperbarui')))),
-    H('p', { class: 'mu', style: 'padding:0 4px' }, 'Membuka aplikasi tidak memanggil API eksternal: data tampil dari cache di perangkat dan baru dimuat ulang saat ↻ ditekan.'));
+    H('p', { class: 'mu', style: 'padding:0 4px' }, 'Saat dibuka, aplikasi memuat data dari Sheet dan memperbarui harga bila lebih dari 10 menit (Pengaturan → Pembaruan otomatis). Sync wallet penuh mengikuti jadwal ini atau tombol ↻.'));
+}
+function pAut() {
+  const item = (t, d, on, fn) => H('div', { class: 'row' }, H('div', { class: 'g' }, H('b', {}, t), H('span', { class: 'mu', style: 'white-space:normal' }, d)), H('button', { class: 'tog' + (on ? ' on' : ''), 'aria-label': t, onclick: fn }, H('i', {})));
+  const flip = (k, v) => { localStorage.setItem(k, v); render(); };
+  return H('div', {},
+    H('div', { class: 'card' }, H('h2', {}, 'Saat aplikasi dibuka'),
+      item('Pembaruan otomatis (A + B)', 'Data cache tampil instan, 1–3 detik kemudian dimuat ulang dari Sheet. Bila harga lebih dari 10 menit, harga (MEXC, DexScreener) diperbarui di latar.', AR.ab(), () => flip('ar.ab', AR.ab() ? '0' : '1')),
+      item('Sync wallet bila lebih dari 1 jam (C)', 'Sinkron penuh semua wallet di latar. Memakai lebih banyak panggilan API (Alchemy, Blockscout, dll). Butuh A + B aktif.', AR.c(), () => flip('ar.c', AR.c() ? '0' : '1'))),
+    H('p', { class: 'mu', style: 'padding:0 4px' }, 'Jadwal server tetap mengikuti mode di Jadwal & hemat API (disarankan Hemat: wallet tiap 6 jam). Tombol ↻ tetap melakukan sync penuh manual. Saat offline, aplikasi hanya menampilkan cache.'));
 }
 function vSet() {
-  if (S.page) return { kon: pKon, upd: pUpd, quota: pQuota, src: pSrc, jad: pJad, spam: pSpam, log: pLog, ttg: pTtg }[S.page]();
+  if (S.page) return { kon: pKon, upd: pUpd, quota: pQuota, src: pSrc, jad: pJad, aut: pAut, spam: pSpam, log: pLog, ttg: pTtg }[S.page]();
   const mode = (S.d && S.d.meta && S.d.meta.schedule) || 'normal', ML = { manual: 'Manual saja', hemat: 'Hemat', normal: 'Normal' };
   const it = (p, t, d, pip) => tap(H('div', { class: 'row' }, H('div', { class: 'g' }, H('b', {}, t), H('span', { class: 'mu' }, d)), pip ? H('i', { class: 'pip2' }) : null, H('span', { class: 'mu' }, '›')), () => openPage(p));
   return H('div', { class: 'card' }, it('kon', 'Koneksi & keamanan', 'URL, token, PIN'), it('upd', 'Pembaruan', 'v' + APP_VERSION + (S.newer ? ' · versi baru tersedia' : ''), S.newer),
-    it('src', 'Status sumber data', 'Tes koneksi tiap penyedia'), it('jad', 'Jadwal & hemat API', 'Mode: ' + ML[mode]), it('quota', 'Kuota & limit API', 'Sisa kredit dan pemakaian'),
+    it('src', 'Status sumber data', 'Tes koneksi tiap penyedia'), it('jad', 'Jadwal & hemat API', 'Mode: ' + ML[mode]), it('aut', 'Pembaruan otomatis', AR.ab() ? 'A + B' + (AR.c() ? ' + C' : '') + ' saat dibuka' : 'Nonaktif'), it('quota', 'Kuota & limit API', 'Sisa kredit dan pemakaian'),
     it('spam', 'Spam & disembunyikan', 'Kelola daftar'), it('log', 'Log server', '150 log terakhir'), it('ttg', 'Tentang', 'Versi dan build'));
 }
 
 /* ---- kerangka, gerbang, boot ---- */
 function quick() {
   sheet('Aksi cepat',
-    [['Tambah wallet', walAdd], ['Tambah transaksi crypto', txForm], ['Tambah transaksi saham', () => stkForm()], ['Impor CSV transaksi', csvImport], ['Sync semua (sama dengan ↻)', () => { closeSheet(); run(() => api('sync'), 'Sync selesai'); }]]
+    [['Tambah wallet', walAdd], ['Tambah transaksi crypto', txForm], ['Tambah transaksi saham', () => stkForm()], ['Catat Game (modal / hasil)', () => gameForm()], ['Impor CSV transaksi', csvImport], ['Sync semua (sama dengan ↻)', () => { closeSheet(); run(() => api('sync'), 'Sync selesai'); }]]
       .map(x => tap(H('div', { class: 'row' }, H('b', {}, x[0]), H('span', { class: 'mu', style: 'margin-left:auto' }, '›')), x[1])));
 }
-const fabGo = () => (S.tab === 'trx' ? txForm : S.tab === 'stk' ? () => stkForm() : S.tab === 'ast' && S.gm === 'wallet' ? walAdd : quick)();
+const fabGo = () => (S.tab === 'trx' ? txForm : S.tab === 'stk' ? () => stkForm() : S.tab === 'game' ? () => gameForm() : S.tab === 'ast' && S.gm === 'wallet' ? walAdd : quick)();
 const EYE = '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
 const EYEOFF = '<path d="M3 3l18 18M10.6 5.1A9.6 9.6 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.5A17 17 0 0 0 2 12s4 7 10 7a9.5 9.5 0 0 0 4-.9"/>';
 
@@ -978,11 +1199,11 @@ function render() {
   $('#hd').hidden = false; $('#nav').hidden = false;
   const t = S.tab === 'set' && S.page ? PAGES[S.page] : TITLES[S.tab];
   put($('#hd'), S.tab === 'set' ? H('button', { class: 'ib', onclick: () => { if (S.page) S.page = ''; else S.tab = 'sum'; render(); } }, '‹') : null,
-    H('b', {}, t), H('span', { class: 'sp' }),
+    H('b', {}, t), H('span', { id: 'bgt', class: 'bgt' }, S.bg), H('span', { class: 'sp' }),
     H('button', { class: 'ib', title: S.hide ? 'Tampilkan saldo' : 'Sembunyikan saldo', 'aria-label': 'Sembunyikan atau tampilkan saldo', onclick: () => { S.hide = !S.hide; localStorage.setItem('hide', S.hide ? '1' : '0'); render(); } }, icon(S.hide ? EYEOFF : EYE)),
     H('button', { class: 'ib', title: 'Sync dan muat data terbaru', onclick: () => run(() => api('sync'), 'Sync selesai') }, '↻'),
     H('button', { class: 'ib', onclick: () => go('set') }, '⚙', S.newer ? H('i', { class: 'pip' }) : null));
-  put($('#app'), ({ sum: vSum, ast: vAst, trx: vTrx, stk: vStk, set: vSet })[S.tab]());
+  put($('#app'), ({ sum: vSum, ast: vAst, trx: vTrx, stk: vStk, game: vGame, set: vSet })[S.tab]());
   put($('#nav'), TABS.map(x => H('button', { class: S.tab === x[0] ? 'on' : '', onclick: () => { S.cf = ''; S.wf = ''; S.q = ''; S.tq = ''; S.tsq = ''; S.wmenu = false; go(x[0]); } }, icon(x[2]), x[1])));
   put($('#fabw'), S.tab === 'set' ? null : H('button', { id: 'fab', onclick: fabGo }, '+'));
   const hd = $('#hd');
@@ -1016,7 +1237,7 @@ function unlock(blob) {
 async function start() {
   await loadCache();
   render();
-  if (!S.d) load();
+  if (!S.d) load().then(ok => ok && autoOpen(true)); else autoOpen();
 }
 function boot() {
   const p = localStorage.getItem('cfg'), e = localStorage.getItem('cfg.enc');
@@ -1027,6 +1248,10 @@ function boot() {
 boot();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=' + APP_VERSION);
 checkUpdate(true);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) S.hidAt = Date.now();
+  else if (S.cfg && S.d && S.hidAt && Date.now() - S.hidAt > 6e5) { S.auto = false; autoOpen(); }
+});
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (!S.upd || Date.now() - S.upd.at > 9e5)) checkUpdate(true); });
 </script>
 </body>
