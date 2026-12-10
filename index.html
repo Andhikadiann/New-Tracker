@@ -98,6 +98,29 @@ a{color:var(--ac)}
 .cs button:hover{color:var(--tx)}.cs button.on,.cs button.on:hover{background:var(--ac);color:#000}
 .cs button:focus-visible,.ib:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .bgt{min-width:0}
+.acc{padding:0;overflow:hidden}
+.acc-h{display:flex;align-items:center;gap:10px;padding:14px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.acc-h:hover{background:rgba(255,255,255,.04)}
+.acc-h:focus-visible{outline:2px solid var(--ac);outline-offset:-2px;border-radius:14px}
+.acc-h .g{flex:1;min-width:0}
+.acc-h .nm{display:block;font-size:17px;font-weight:800;color:#f5f7fa;letter-spacing:.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-h .tv{font-size:18px;font-weight:800;color:#fff;white-space:nowrap}
+.acc-h .sb{display:block;font-size:12px;color:var(--mu);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-h .ib2{border:1px solid var(--ln);background:var(--s2);color:var(--mu);border-radius:8px;width:28px;height:28px;cursor:pointer;flex:none;font-size:15px;line-height:1}
+.chev{width:9px;height:9px;border-right:2px solid #cbd5e1;border-bottom:2px solid #cbd5e1;transform:rotate(-45deg);transition:transform .28s ease;flex:none;margin:0 3px 0 2px}
+.acc.open .chev{transform:rotate(45deg)}
+.acc-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+.acc.open .acc-b{grid-template-rows:1fr}
+.acc-b>div{overflow:hidden;min-height:0;visibility:hidden;transition:visibility 0s .28s}
+.acc.open .acc-b>div{visibility:visible;transition-delay:0s}
+.acc-i{padding:0 14px 8px}
+.rtw{overflow-x:auto;margin:0 -6px}
+.rt{width:100%;border-collapse:collapse;font-size:12px;min-width:600px}
+.rt th{text-align:right;color:var(--mu);font-weight:600;padding:6px;border-bottom:1px solid var(--ln)}
+.rt td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--ln);white-space:nowrap}
+.rt th:first-child,.rt td:first-child{text-align:left;position:sticky;left:0;background:var(--s1)}
+.rt tr.tt td{font-weight:800;color:#fff;border-top:2px solid var(--ln)}
+@media (prefers-reduced-motion:reduce){.acc-b,.chev,.acc-b>div{transition:none}}
 </style>
 </head>
 <body>
@@ -107,8 +130,9 @@ a{color:var(--ac)}
 <div id="fabw"></div>
 <nav id="nav" hidden></nav>
 <script>
-const APP_VERSION = '1.15.0', MIN_BACKEND = '1.15.0', BUILD = '2026-12-09';
+const APP_VERSION = '1.16.0', MIN_BACKEND = '1.16.0', BUILD = '2026-12-10';
 const CHANGES = [
+  ['1.16.0', 'Posisi manual / DeFi per jaringan dan protokol (mis. Kaia, Unifi) ikut total dan tidak tertimpa sync, daftar aset per jaringan / wallet berupa accordion, pajak bunga deposito dengan estimasi bersih, Laporan Pembukuan Bulanan dengan export .xlsx.'],
   ['1.15.0', 'Deposito (bunga akrual estimasi, ARO) dan Reksa dana masuk total kekayaan dan alokasi, sub-tab Saham | Reksa | Deposito, switcher $ / Rp pindah ke header, perubahan 1 hari / 7 hari / 1 bulan dihitung atas komponen sebanding.'],
   ['1.14.0', 'Pembaruan otomatis saat dibuka (A + B, opsi C di Pengaturan), grafik saham jauh lebih cepat (cache lokal, paralel, skeleton), menu baru Game untuk modal dan keuntungan Web3 / NFT / RMT.'],
   ['1.13.0', 'Grafik harga tiap emiten dan kinerja nilai total saham, filter kategori wallet jadi dropdown (EVM, Solana, Non-EVM, Exchange, Manual), tab Perlu klasifikasi.'],
@@ -161,9 +185,9 @@ const TABS = [
   ['game', 'Game', '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4"/><path d="M15.5 11.5h.01M18 13.5h.01"/>'],
 ];
 const TITLES = { sum: 'Ringkasan', ast: 'Aset', trx: 'Transaksi', stk: INV_LABEL, game: 'Game', set: 'Pengaturan' };
-const PAGES = { kon: 'Koneksi & keamanan', upd: 'Pembaruan', spam: 'Spam & disembunyikan', log: 'Log server', ttg: 'Tentang', quota: 'Kuota & limit API', src: 'Status sumber data', jad: 'Jadwal & hemat API', aut: 'Pembaruan otomatis' };
+const PAGES = { kon: 'Koneksi & keamanan', upd: 'Pembaruan', spam: 'Spam & disembunyikan', log: 'Log server', ttg: 'Tentang', quota: 'Kuota & limit API', src: 'Status sumber data', jad: 'Jadwal & hemat API', aut: 'Pembaruan otomatis', rep: 'Laporan pembukuan' };
 const TY = [['buy', 'Beli'], ['sell', 'Jual'], ['in', 'Masuk'], ['out', 'Keluar'], ['move', 'Pindah internal']], TL = Object.fromEntries(TY);
-const S = { wmenu: false, shr: 365, sperf: {}, shist: {}, cur: localStorage.getItem('cur') === 'IDR' ? 'IDR' : 'USD', hide: localStorage.getItem('hide') === '1', alloc: 'port', sk: 'pos', tsq: '', pin: null, at: null, src: null, gm: 'asset', wf: '', quota: null, tab: 'sum', page: '', ik: 'stk', fk: 'pos', gk: 'sum', gp: '', gq: '', lg: 0, gen: 0, bg: '', dirty: false, sub: { trx: 'hist', wal: 'all' }, cfg: null, d: null, logs: null, ign: null, upd: null, newer: false, q: '', cf: '', tq: '', tf: '', all: false, sp: false, hd: false, range: 30, hid: JSON.parse(localStorage.getItem('hid') || '[]') };
+const S = { wmenu: false, shr: 365, sperf: {}, shist: {}, cur: localStorage.getItem('cur') === 'IDR' ? 'IDR' : 'USD', hide: localStorage.getItem('hide') === '1', alloc: 'port', sk: 'pos', tsq: '', pin: null, at: null, src: null, gm: 'asset', wf: '', quota: null, tab: 'sum', page: '', ik: 'stk', fk: 'pos', open: {}, rp: { y: new Date().getFullYear(), m: new Date().getMonth() + 1, data: null, busy: false, err: '', tried: false, req: 0 }, gk: 'sum', gp: '', gq: '', lg: 0, gen: 0, bg: '', dirty: false, sub: { trx: 'hist', wal: 'all' }, cfg: null, d: null, logs: null, ign: null, upd: null, newer: false, q: '', cf: '', tq: '', tf: '', all: false, sp: false, hd: false, range: 30, hid: JSON.parse(localStorage.getItem('hid') || '[]') };
 
 /* ---- kripto: URL + token hanya di perangkat; PIN opsional (PBKDF2 -> AES-GCM) ---- */
 const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
@@ -452,7 +476,7 @@ function toggleHide(key) {
 }
 function posInfo(x) {
   const w = S.d.wallets.find(v => v.label === x.wallet), c = w ? cat(w) : 'net';
-  return { title: x.wallet + (w && w.address ? ' (' + short(w.address) + ')' : ''), sub: [CATN[c], x.chain !== 'exchange' && x.chain !== 'manual' ? x.chain : null, x.contract ? short(x.contract) : null].filter(Boolean).join(' · ') };
+  return { title: x.wallet + (w && w.address ? ' (' + short(w.address) + ')' : ''), sub: [CATN[c], x.chain !== 'exchange' && x.chain !== 'manual' ? x.chain : null, x.proto || null, x.src === 'manual' && x.kind ? KL[x.kind] : null, x.contract ? short(x.contract) : null].filter(Boolean).join(' · ') };
 }
 function assetSheet(g) {
   const px = g.items.find(x => x.price != null);
@@ -468,7 +492,9 @@ function assetSheet(g) {
     g.items.map(x => H('div', { class: 'row' },
       H('div', { class: 'g' }, H('b', {}, posInfo(x).title), H('span', { class: 'mu', style: 'white-space:normal' }, posInfo(x).sub)),
       H('div', { class: 'r' }, H('b', {}, x.priced ? usd(x.usd) : '–'), H('span', { class: 'mu' }, qty(x.amount))),
-      x.contract ? H('button', { class: 'chip', onclick: () => confirm('Tandai ' + x.symbol + ' (' + x.chain + ') sebagai spam?') && (closeSheet(), run(() => api('ignoreAdd', { contract: x.contract, symbol: x.symbol, chain: x.chain }), 'Ditandai spam')) }, 'Spam') : null)),
+      x.contract ? H('button', { class: 'chip', onclick: () => confirm('Tandai ' + x.symbol + ' (' + x.chain + ') sebagai spam?') && (closeSheet(), run(() => api('ignoreAdd', { contract: x.contract, symbol: x.symbol, chain: x.chain }), 'Ditandai spam')) }, 'Spam') : null,
+      x.src === 'manual' ? [H('button', { class: 'chip', onclick: () => { closeSheet(); posForm(posPre(x)); } }, 'Ubah'),
+        H('button', { class: 'chip', onclick: () => confirm('Hapus posisi ' + x.symbol + '?') && (closeSheet(), run(() => api('manualDel', { wallet: x.wallet, symbol: x.symbol, chain: x.chain === 'manual' ? '' : x.chain, protocol: x.proto || '' }), 'Dihapus')) }, '✕')] : null)),
     H('div', { class: 'btns', style: 'margin-top:12px' },
       H('button', { class: 'btn sec', onclick: () => { closeSheet(); S.tq = g.symbol; S.sub.trx = 'hist'; go('trx'); } }, 'Lihat transaksi'),
       H('button', { class: 'btn sec', onclick: () => toggleHide(g.key) }, S.hid.includes(g.key) ? 'Tampilkan lagi' : 'Sembunyikan')));
@@ -478,6 +504,16 @@ function assetRow(g, sub) {
   if (S.hid.includes(g.key)) r.style.opacity = '.5';
   if (g.chg != null) r.querySelector('.r .mu').append(H('span', { class: g.chg >= 0 ? 'up' : 'dn' }, ' · ' + pct(g.chg)));
   return r;
+}
+const chainName = k => ((S.d.chains || []).find(c => c[0] === k) || [])[1] || String(k).toUpperCase();
+function accordion(key, h, body, extra) {
+  const forced = !!S.q.trim(), isOpen = !!S.open[key] || forced;
+  const el = H('div', { class: 'card acc' + (isOpen ? ' open' : '') });
+  const toggle = () => { const o = !el.classList.contains('open'); el.classList.toggle('open', o); hd.setAttribute('aria-expanded', String(o)); S.open[key] = o; };
+  const hd = H('div', { class: 'acc-h', role: 'button', tabindex: '0', 'aria-expanded': String(isOpen), onclick: toggle, onkeydown: e => { if (e.target === hd && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } } },
+    h.dot || null, H('div', { class: 'g' }, H('span', { class: 'nm' }, h.name), H('span', { class: 'sb' }, h.sub)), H('span', { class: 'tv' }, h.total), extra || null, H('i', { class: 'chev', 'aria-hidden': 'true' }));
+  el.append(hd, H('div', { class: 'acc-b' }, H('div', {}, H('div', { class: 'acc-i' }, body))));
+  return el;
 }
 function walletCards(p) {
   const by = {}, val = {}, q = S.q.toLowerCase(), cur = S.sub.wal;
@@ -489,14 +525,15 @@ function walletCards(p) {
     const st = String(w.status || ''), items = by[w.label] || [], bg = {};
     items.forEach(x => { (bg[gkey(x)] = bg[gkey(x)] || []).push(x); });
     const gs = Object.values(bg).map(mkGroup).sort((a, b) => b.usd - a.usd);
-    return H('div', { class: 'card' },
-      tap(H('div', { class: 'row', style: 'padding:0 0 6px;border:0' }, H('span', { class: 'st ' + (st.startsWith('OK') ? 'ok' : st.startsWith('ERROR') ? 'er' : '') }),
-        H('div', { class: 'g' }, H('b', {}, w.label), H('span', { class: 'mu' }, [CATN[cat(w)], w.address ? short(w.address) : null, w.last_sync ? ago(w.last_sync) : null].filter(Boolean).join(' · '))),
-        H('div', { class: 'r' }, H('b', {}, usd(val[w.label] || 0))), H('span', { class: 'mu' }, '›')), () => walSheet(w)),
+    return accordion('w:' + w.label, {
+      dot: H('span', { class: 'st ' + (st.startsWith('OK') ? 'ok' : st.startsWith('ERROR') ? 'er' : '') }), name: w.label, total: usd(val[w.label] || 0),
+      sub: [CATN[cat(w)], w.address ? short(w.address) : null, gs.length + ' aset', w.last_sync ? ago(w.last_sync) : null].filter(Boolean).join(' · '),
+    }, [
       st.startsWith('ERROR') ? H('div', { class: 'warn', style: 'font-size:12px;padding-bottom:6px' }, st) : null,
       gs.slice(0, 8).map(g => assetRow(g, [...new Set(g.items.map(i => i.chain))].join(', '))),
       gs.length > 8 ? tap(H('div', { class: 'mu', style: 'padding:8px 0;text-align:center' }, '+' + (gs.length - 8) + ' aset lainnya'), () => walSheet(w)) : null,
-      gs.length ? null : H('p', { class: 'mu' }, 'Tidak ada aset yang tampil.'));
+      gs.length ? null : H('p', { class: 'mu' }, 'Tidak ada aset yang tampil.')],
+    H('button', { class: 'ib2', 'aria-label': 'Kelola wallet ' + w.label, title: 'Kelola wallet', onclick: e => { e.stopPropagation(); walSheet(w); } }, '⋯'));
   });
 }
 function vAst() {
@@ -513,8 +550,8 @@ function vAst() {
     if (S.gm === 'wallet') put(box, walletCards(p));
     else if (S.gm === 'chain') {
       const cg = chainGroups(p);
-      put(box, cg.length ? cg.map(c => H('div', { class: 'card' },
-        H('h2', {}, c.chain.toUpperCase() + ' · ' + c.rows.length + ' aset', H('span', { style: 'text-transform:none;color:var(--tx)' }, usd(c.usd))),
+      const ctot = cg.reduce((a, c) => a + c.usd, 0) || 1;
+      put(box, cg.length ? cg.map(c => accordion('c:' + c.chain, { name: chainName(c.chain), total: usd(c.usd), sub: c.rows.length + ' aset · ' + (c.usd / ctot * 100).toFixed(1) + '%' },
         c.rows.map(g => assetRow(g, g.items.length + ' posisi · ' + [...new Set(g.items.map(i => i.wallet))].join(', '))))) : H('div', { class: 'card mu' }, 'Tidak ada aset.'));
     } else {
       const gs = groups(p);
@@ -533,7 +570,7 @@ function vAst() {
           H('button', { class: S.gm === 'wallet' ? 'on' : '', onclick: () => { if (S.gm !== 'wallet') { S.gm = 'wallet'; S.wmenu = false; } else S.wmenu = !S.wmenu; render(); } }, 'Per wallet ▾')),
         H('input', { placeholder: 'Cari simbol, nama, jaringan, wallet…', value: S.q, oninput: e => { S.q = e.target.value; fill(); } }), bar),
       S.wmenu && S.gm === 'wallet' ? H('div', { class: 'pop' }, WCATS.map(x => H('button', { class: S.sub.wal === x[0] ? 'on' : '', onclick: () => { S.sub.wal = x[0]; S.wmenu = false; render(); } }, H('span', {}, x[1]), H('span', { class: 'mu' }, wc(x[0]))))) : null),
-    S.gm === 'wallet' ? H('div', { class: 'btns', style: 'margin-bottom:10px' }, H('button', { class: 'btn sec', onclick: walAdd }, '+ Tambah wallet')) : null,
+    H('div', { class: 'btns', style: 'margin-bottom:10px' }, S.gm === 'wallet' ? H('button', { class: 'btn sec', onclick: walAdd }, '+ Tambah wallet') : null, H('button', { class: 'btn sec', onclick: () => posForm() }, '+ Posisi manual / DeFi')),
     box);
 }
 
@@ -548,7 +585,7 @@ function txSheet(t) {
       H('button', { class: 'btn del', onclick: () => confirm('Hapus transaksi ini?') && (closeSheet(), run(() => api('deleteTx', { id: t.id }), 'Dihapus')) }, 'Hapus')));
 }
 function txForm() {
-  const f = H('form', { onsubmit: e => { e.preventDefault(); const o = Object.fromEntries(new FormData(e.target)); closeSheet(); run(() => api('addTx', o), 'Transaksi disimpan'); } },
+  const f = H('form', { onsubmit: e => { e.preventDefault(); const o = Object.fromEntries(new FormData(e.target)); o.apply = o.apply === 'on'; closeSheet(); run(() => api('addTx', o), 'Transaksi disimpan'); } },
     H('select', { name: 'type' }, TY.map(x => H('option', { value: x[0] }, x[1]))),
     H('input', { name: 'wallet', placeholder: 'Wallet / exchange', list: 'wl' }), H('datalist', { id: 'wl' }, S.d.wallets.map(w => H('option', { value: w.label }))),
     H('input', { name: 'symbol', placeholder: 'Simbol, mis. BTC', required: '' }),
@@ -556,7 +593,10 @@ function txForm() {
     H('input', { name: 'price', type: 'number', step: 'any', min: '0', placeholder: 'Harga per koin (USD)' }),
     H('input', { name: 'fee', type: 'number', step: 'any', min: '0', placeholder: 'Biaya (USD)' }),
     H('input', { name: 'date', type: 'date', value: new Date().toISOString().slice(0, 10) }),
-    H('input', { name: 'note', placeholder: 'Catatan' }), H('button', { class: 'btn', style: 'width:100%' }, 'Simpan'));
+    H('input', { name: 'note', placeholder: 'Catatan' }),
+    H('label', { class: 'mu', style: 'display:flex;gap:8px;align-items:center;margin:2px 0 10px;font-size:12.5px' }, H('input', { type: 'checkbox', name: 'apply', style: 'width:auto;margin:0;flex:none' }), 'Terapkan ke saldo posisi (hanya wallet bertipe manual)'),
+    H('button', { class: 'btn', style: 'width:100%' }, 'Simpan'),
+    H('button', { type: 'button', class: 'btn sec', style: 'width:100%;margin-top:8px', onclick: () => posForm() }, 'Catat posisi manual / DeFi'));
   sheet('Transaksi baru', f);
 }
 function txRow(t) {
@@ -778,7 +818,7 @@ function walSheet(w) {
     hs.length ? hs.slice(0, 40).map(x => H('div', { class: 'row' },
       H('div', { class: 'g' }, H('b', {}, x.symbol || '?'), H('span', { class: 'mu' }, x.chain)),
       H('div', { class: 'r' }, H('b', {}, x.priced ? usd(x.usd) : '–'), H('span', { class: 'mu' }, qty(x.amount))),
-      man ? H('button', { class: 'chip', onclick: () => confirm('Hapus posisi ' + x.symbol + '?') && (closeSheet(), run(() => api('manualDel', { wallet: w.label, symbol: x.symbol }), 'Dihapus')) }, '✕') : null)) : H('p', { class: 'mu' }, 'Belum ada aset terbaca. Coba Sync.'),
+      man ? H('button', { class: 'chip', onclick: () => confirm('Hapus posisi ' + x.symbol + '?') && (closeSheet(), run(() => api('manualDel', { wallet: w.label, symbol: x.symbol, chain: x.chain === 'manual' ? '' : x.chain, protocol: x.proto || '' }), 'Dihapus')) }, '✕') : null)) : H('p', { class: 'mu' }, 'Belum ada aset terbaca. Coba Sync.'),
     man ? H('div', { style: 'margin-top:10px' }, sym, amt, H('button', { class: 'btn', style: 'width:100%', onclick: () => {
       if (!sym.value.trim() || !(Number(amt.value) > 0)) return toast('Isi simbol dan jumlah');
       const o = { wallet: w.label, symbol: sym.value.trim(), amount: amt.value }; closeSheet(); run(() => api('manualSet', o), 'Posisi disimpan');
@@ -1061,14 +1101,42 @@ function vStk() {
     S.ik === 'fund' ? vFund() : S.ik === 'dep' ? vDep() : vStkBody());
 }
 
+/* ---- posisi manual / DeFi per jaringan dan protokol (mis. USDT di Unifi, jaringan Kaia) ---- */
+const MK = [['deposit', 'Deposit'], ['staking', 'Staking'], ['holding', 'Manual Holding']], KL = Object.fromEntries(MK);
+const posPre = x => ({ wallet: x.wallet, chain: x.chain === 'manual' ? '' : x.chain, protocol: x.proto || '', symbol: x.symbol, amount: x.amount, kind: x.kind || 'staking' });
+function posForm(pre) {
+  pre = pre || {};
+  const mw = (S.d.wallets || []).filter(w => String(w.chain).toLowerCase() === 'manual').map(w => w.label), chains = S.d.chains || [], ed = !!pre.symbol;
+  const protos = Array.from(new Set(((S.d.portfolio && S.d.portfolio.holdings) || []).map(h => h.proto).filter(Boolean)));
+  const f = H('form', { onsubmit: e => { e.preventDefault(); const o = Object.fromEntries(new FormData(e.target)); closeSheet(); run(() => api('manualSet', o), ed ? 'Posisi diperbarui' : 'Posisi disimpan'); } },
+    H('select', { name: 'wallet' }, (mw.length ? mw : ['DeFi Manual']).map(l => H('option', { value: l, selected: l === pre.wallet }, 'Wallet: ' + l + (mw.length ? '' : ' (dibuat otomatis)')))),
+    H('select', { name: 'chain' }, [['', 'Jaringan: tanpa / lainnya']].concat(chains).map(c => H('option', { value: c[0], selected: c[0] === (pre.chain || '') }, c[0] ? 'Jaringan: ' + c[1] : c[1]))),
+    H('input', { name: 'protocol', placeholder: 'Protokol / keterangan, mis. Unifi Deposit (opsional)', value: pre.protocol || '', list: 'dl-p', autocomplete: 'off' }),
+    H('datalist', { id: 'dl-p' }, protos.map(p => H('option', { value: p }))),
+    H('input', { name: 'symbol', placeholder: 'Token / aset, mis. USDT', value: pre.symbol || '', required: '', autocomplete: 'off' }),
+    H('div', { style: 'display:flex;gap:8px' }, H('select', { name: 'op', style: 'width:130px' }, [['set', 'Set saldo'], ['add', 'Tambah'], ['sub', 'Kurangi']].map(x => H('option', { value: x[0] }, x[1]))),
+      H('input', { name: 'amount', type: 'number', step: 'any', min: '0', placeholder: 'Jumlah unit', value: pre.amount || '', required: '' })),
+    H('select', { name: 'kind' }, MK.map(x => H('option', { value: x[0], selected: x[0] === (pre.kind || 'deposit') }, 'Tipe: ' + x[1]))),
+    H('input', { name: 'price', type: 'number', step: 'any', min: '0', placeholder: 'Harga USD per unit (opsional, bila tidak ada di pasar)' }),
+    H('button', { class: 'btn', style: 'width:100%' }, 'Simpan'));
+  sheet(ed ? 'Ubah posisi' : 'Posisi manual / DeFi', H('p', { class: 'mu', style: 'margin-bottom:8px' }, 'Untuk saldo yang terkunci di smart contract (mis. USDT di Unifi, jaringan Kaia) dan tidak terbaca sync on-chain. Disimpan di wallet manual: ikut total, alokasi, snapshot, dan daftar aset per jaringan, serta tidak tertimpa sync wallet. Stablecoin dihargai otomatis $1.'), f);
+}
+
 /* -- deposito -- */
+function depPreview(o) {
+  const P = +o.principal, r = (+o.rate || 0) / 100, t = Math.min(100, Math.max(0, +o.tax || 0)) / 100, L = Math.max(1, Math.round((new Date(o.maturity) - new Date(o.start)) / 864e5));
+  if (!(P > 0) || !(new Date(o.maturity) > new Date(o.start))) return null;
+  const g = P * r * L / 365;
+  return { L, gross: g, tax: g * t, net: g * (1 - t), receive: P + g * (1 - t), t: t * 100 };
+}
 function depForm(pre) {
   pre = pre || {};
+  const pv = H('div', { class: 'card', style: 'margin:0 0 8px;padding:10px 12px;font-size:13px' });
   const ed = !!pre.id, banks = Array.from(new Set(((S.d.fixed && S.d.fixed.deposits) || []).map(d => d.bank)));
   const ws = (S.d.wallets || []).filter(w => ['indodax', 'mexc'].indexOf(String(w.chain).toLowerCase()) >= 0);
   const f = H('form', { onsubmit: e => {
     e.preventDefault();
-    const o = Object.fromEntries(new FormData(e.target)), body = { bank: o.bank, start: o.start, maturity: o.maturity, principal: o.principal, rate: o.rate, aro: o.aro === 'true', cur: o.cur, from_wallet: o.from_wallet, note: o.note };
+    const o = Object.fromEntries(new FormData(e.target)), body = { bank: o.bank, start: o.start, maturity: o.maturity, principal: o.principal, rate: o.rate, tax: o.tax, aro: o.aro === 'true', cur: o.cur, from_wallet: o.from_wallet, note: o.note };
     if (!(new Date(o.maturity) > new Date(o.start))) return toast('Jatuh tempo harus setelah tanggal mulai');
     closeSheet();
     run(() => api(ed ? 'depUpdate' : 'depAdd', ed ? Object.assign({ id: pre.id }, body) : body), ed ? 'Deposito diperbarui' : 'Deposito disimpan');
@@ -1079,20 +1147,28 @@ function depForm(pre) {
       H('div', { style: 'flex:1' }, lbl('Jatuh tempo'), H('input', { name: 'maturity', type: 'date', value: pre.maturity ? d10(pre.maturity) : '', required: '' }))),
     H('div', { style: 'display:flex;gap:8px' }, H('input', { name: 'principal', type: 'number', step: 'any', min: '0', placeholder: 'Pokok', value: pre.principal || '', required: '' }), curSel('cur', pre.cur || 'IDR')),
     H('input', { name: 'rate', type: 'number', step: 'any', min: '0', max: '100', placeholder: 'Bunga % per tahun (kotor)', value: pre.rate != null ? pre.rate : '', required: '' }),
+    H('input', { name: 'tax', type: 'number', step: 'any', min: '0', max: '100', placeholder: 'Pajak bunga % (opsional, kosong = 0%)', value: pre.tax ? pre.tax : '' }),
     H('select', { name: 'aro' }, [['false', 'Tanpa ARO (dana menunggu dicairkan)'], ['true', 'ARO: bunga ikut jadi pokok tiap jatuh tempo']].map(x => H('option', { value: x[0], selected: x[0] === String(!!pre.aro) }, x[1]))),
     H('select', { name: 'from_wallet' }, [H('option', { value: '' }, 'Sumber dana: tidak terkait wallet')].concat(ws.map(w => H('option', { value: w.label, selected: w.label === pre.from_wallet }, 'Sumber dana: ' + w.label + ' (IDR)')))),
     H('input', { name: 'note', placeholder: 'Catatan', value: pre.note || '' }),
-    H('button', { class: 'btn', style: 'width:100%' }, 'Simpan'));
+    pv, H('button', { class: 'btn', style: 'width:100%' }, 'Simpan'));
+  const upd = () => {
+    const o = Object.fromEntries(new FormData(f)), q = depPreview(o);
+    put(pv, q ? [H('div', { class: 'mu', style: 'margin-bottom:4px' }, 'Pratinjau ' + q.L + ' hari' + (o.aro === 'true' ? ' (periode pertama, ARO)' : '')), kv('Estimasi bunga kotor', mny(q.gross, o.cur)), kv('Potongan pajak (' + q.t + '%)', '−' + mny(q.tax, o.cur)), kv('Estimasi bunga bersih', mny(q.net, o.cur)), kv('Estimasi dana diterima', mny(q.receive, o.cur))] : H('div', { class: 'mu' }, 'Isi pokok, bunga, dan tanggal untuk melihat pratinjau.'));
+  };
+  f.oninput = upd; f.onchange = upd; upd();
   if (ed) modal('Ubah deposito', f);
-  else sheet('Tambah deposito', H('p', { class: 'mu', style: 'margin-bottom:8px' }, 'Bunga dihitung sebagai estimasi kotor. Bila dana berasal dari saldo exchange, catat setelah penarikan dilakukan dan pilih wallet sumbernya agar tidak terhitung ganda.'), f);
+  else sheet('Tambah deposito', H('p', { class: 'mu', style: 'margin-bottom:8px' }, 'Bunga dihitung sebagai estimasi; isi pajak bunga bila dikenakan agar nilai bersih. Penalti pencairan dini tidak dihitung. Bila dana berasal dari saldo exchange, catat setelah penarikan dilakukan dan pilih wallet sumbernya agar tidak terhitung ganda.'), f);
 }
 function depSheet(d) {
   const open = d.status !== 'closed';
   modal(d.bank, H('p', { class: 'mu', style: 'margin-bottom:8px' }, d.rate + '% p.a. · ' + (d.aro ? 'ARO (bunga ikut jadi pokok)' : 'tanpa ARO') + ' · ' + d.cur),
-    open ? H('p', { class: 'warn', style: 'font-size:12px;margin-bottom:6px' }, 'Estimasi kotor: belum dipotong pajak bunga dan penalti pencairan dini.') : null,
+    open ? H('p', { class: 'warn', style: 'font-size:12px;margin-bottom:6px' }, (d.tax > 0 ? 'Estimasi bersih setelah pajak bunga ' + d.tax + '%.' : 'Estimasi tanpa pajak bunga (0%).') + ' Penalti pencairan dini belum dihitung.') : null,
     kv('Pokok awal', mny(d.principal, d.cur)),
     d.aro ? kv('Pokok setelah rollover', mny(d.cap, d.cur) + ' (' + d.rolls + '×)') : null,
-    open ? [kv('Bunga berjalan + terkapitalisasi', mny(d.value - d.principal, d.cur)), kv('Nilai estimasi', mny(d.value, d.cur)), kv('Mulai', fdate(d.start)),
+    open ? [kv(d.aro ? 'Estimasi bunga kotor (periode ini)' : 'Estimasi bunga kotor (tenor penuh)', mny(d.gross_full, d.cur)), kv('Potongan pajak bunga (' + d.tax + '%)', '−' + mny(d.tax_full, d.cur)), kv('Estimasi bunga bersih', mny(d.net_full, d.cur)),
+      kv('Estimasi dana diterima ' + (d.aro ? 'pada rollover berikutnya' : 'saat jatuh tempo'), mny(d.receive, d.cur)),
+      kv('Berjalan hingga hari ini (bersih)', mny(d.accrued, d.cur) + (d.tax > 0 ? ' · pajak ' + mny(d.tax_amt, d.cur) : '')), kv('Nilai estimasi saat ini', mny(d.value, d.cur)), kv('Mulai', fdate(d.start)),
       kv(d.aro ? 'Rollover berikutnya' : 'Jatuh tempo', fdate(d.next) + (d.state === 'matured' ? ' (sudah lewat)' : ' · ' + d.days_left + ' hr'))]
       : [kv('Dicairkan', fdate(d.closed_date) + (d.early ? ' · sebelum jatuh tempo' : '')), kv('Diterima', d.payout ? mny(d.payout, d.cur) : '–'), kv('Hasil bersih', d.realized != null ? mny(d.realized, d.cur) : '–')],
     d.from_wallet ? kv('Sumber dana', d.from_wallet + (d.pending ? ' (menunggu sync)' : '')) : null,
@@ -1112,7 +1188,7 @@ function vDep() {
   const T = f.totals, act = f.deposits.filter(d => d.status !== 'closed'), cl = f.deposits.filter(d => d.status === 'closed');
   const head = H('div', { class: 'card hero' }, H('div', { class: 'mu' }, 'Nilai deposito (estimasi)'), H('div', { class: 'big' }, usd(T.dep_usd)),
     H('div', { class: 'stats' }, H('div', {}, H('span', { class: 'mu' }, 'Pokok awal'), H('b', {}, usd(T.dep_principal_usd))), H('div', {}, H('span', { class: 'mu' }, 'Bunga akrual'), H('b', { class: 'up' }, '+' + usd(T.dep_accrued_usd)))),
-    H('div', { class: 'warn', style: 'font-size:11.5px;margin-top:8px' }, 'Estimasi kotor: belum dipotong pajak bunga dan penalti pencairan dini.'));
+    H('div', { class: 'warn', style: 'font-size:11.5px;margin-top:8px' }, 'Estimasi: bunga dihitung setelah pajak bila diisi (kosong = 0%). Penalti pencairan dini belum dihitung.'));
   const list = act.map(d => {
     const r = tap(row(d.bank, d.rate + '% · ' + (d.aro ? 'ARO' : 'non-ARO') + ' · ' + (d.state === 'matured' ? 'sudah jatuh tempo' : (d.aro ? 'rollover ' : 'JT ') + fdate(d.next) + ' (' + d.days_left + ' hr)') + (d.pending ? ' · menunggu sync' : ''),
       d.usd != null ? usd(d.usd) : mny(d.value, d.cur), '+' + mny(d.value - d.principal, d.cur)), () => depSheet(d));
@@ -1193,6 +1269,185 @@ function vFund() {
       }) : H('p', { class: 'mu' }, 'Belum ada posisi. Ketuk + untuk mencatat pembelian pertama.'));
   }
   return H('div', {}, head, seg([['pos', 'Posisi'], ['his', 'Riwayat']], S.fk, k => { S.fk = k; render(); }), body);
+}
+
+/* ---- generator .xlsx tanpa dependensi (ZIP tanpa kompresi + OOXML; rumus aktif, format mata uang, lebar kolom, freeze header) ---- */
+const XL = (() => {
+  const enc = new TextEncoder(), ST = { def: 0, b: 1, h: 2, m: 3, mt: 4, tt: 5, d: 6, q: 7, p: 8, t: 9, n: 10, w: 11, mb: 12 };
+  const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = crcT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const esc = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const col = i => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+  const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', HD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const num = v => isFinite(v) ? String(+v) : '0';
+  const cellXml = (c, r) => {
+    if (!c) return '';
+    const s = c.s ? ' s="' + c.s + '"' : '';
+    if (c.t === 's') return '<c r="' + r + '" t="inlineStr"' + s + '><is><t xml:space="preserve">' + esc(c.v) + '</t></is></c>';
+    if (c.t === 'f') return '<c r="' + r + '"' + s + '><f>' + esc(c.f) + '</f><v>' + num(c.v) + '</v></c>';
+    return '<c r="' + r + '"' + s + '><v>' + num(c.v) + '</v></c>';
+  };
+  const sheetXml = sh => {
+    const rows = sh.rows.map((cells, i) => {
+      const rn = i + 1, cs = cells.map((c, j) => cellXml(c, col(j) + rn)).join('');
+      return cs ? '<row r="' + rn + '">' + cs + '</row>' : '';
+    }).join('');
+    const view = sh.freeze ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="' + sh.freeze + '" topLeftCell="A' + (sh.freeze + 1) + '" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/></sheetView></sheetViews>' : '';
+    const cols = sh.cols ? '<cols>' + sh.cols.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols>' : '';
+    return HD + '<worksheet ' + NS + '>' + view + '<sheetFormatPr defaultRowHeight="15"/>' + cols + '<sheetData>' + rows + '</sheetData></worksheet>';
+  };
+  const styles = money => HD + '<styleSheet ' + NS + '><numFmts count="3"><numFmt numFmtId="164" formatCode="' + esc(money) + '"/><numFmt numFmtId="167" formatCode="yyyy-mm-dd"/><numFmt numFmtId="168" formatCode="#,##0.########"/></numFmts>'
+    + '<fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF6B7280"/><name val="Calibri"/></font></fonts>'
+    + '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F2937"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE5E7EB"/><bgColor indexed="64"/></patternFill></fill></fills>'
+    + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top style="thin"><color auto="1"/></top><bottom/><diagonal/></border></borders>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellXfs count="13"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+    + '<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+    + '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>'
+    + '<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+    + '<xf numFmtId="168" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+    + '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+    + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs>'
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  function zip(files) {
+    const chunks = [], cd = [], dt = new Date();
+    const time = (dt.getHours() << 11) | (dt.getMinutes() << 5) | (dt.getSeconds() >> 1), date = ((dt.getFullYear() - 1980) << 9) | ((dt.getMonth() + 1) << 5) | dt.getDate();
+    let off = 0;
+    files.forEach(f => {
+      const nm = enc.encode(f.name), d = enc.encode(f.data), c = crc(d), lh = new DataView(new ArrayBuffer(30)), ch = new DataView(new ArrayBuffer(46));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(10, time, true); lh.setUint16(12, date, true);
+      lh.setUint32(14, c, true); lh.setUint32(18, d.length, true); lh.setUint32(22, d.length, true); lh.setUint16(26, nm.length, true);
+      chunks.push(new Uint8Array(lh.buffer), nm, d);
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(12, time, true); ch.setUint16(14, date, true);
+      ch.setUint32(16, c, true); ch.setUint32(20, d.length, true); ch.setUint32(24, d.length, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+      cd.push(new Uint8Array(ch.buffer), nm);
+      off += 30 + nm.length + d.length;
+    });
+    const cdl = cd.reduce((a, x) => a + x.length, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cdl, true); end.setUint32(16, off, true);
+    return new Blob(chunks.concat(cd, [new Uint8Array(end.buffer)]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  function build(sheets, money) {
+    const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', files = [
+      { name: '[Content_Types].xml', data: HD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map((s, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') + '</Types>' },
+      { name: '_rels/.rels', data: HD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { name: 'xl/workbook.xml', data: HD + '<workbook ' + NS + ' xmlns:r="' + R + '"><sheets>' + sheets.map((s, i) => '<sheet name="' + esc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>' },
+      { name: 'xl/_rels/workbook.xml.rels', data: HD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map((s, i) => '<Relationship Id="rId' + (i + 1) + '" Type="' + R + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="' + R + '/styles" Target="styles.xml"/></Relationships>' },
+      { name: 'xl/styles.xml', data: styles(money) },
+    ].concat(sheets.map((s, i) => ({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: sheetXml(s) })));
+    return zip(files);
+  }
+  return { ST, col, build, s: (v, s) => ({ t: 's', v, s }), n: (v, s) => ({ t: 'n', v, s }), f: (f, v, s) => ({ t: 'f', f, v, s }) };
+})();
+
+function repXlsx(d) {
+  const X = XL, st = X.ST, IDR = S.cur === 'IDR' && d.rate > 0, k = IDR ? d.rate : 1, cv = v => (Number(v) || 0) * k;
+  const MN = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString('id-ID', { month: 'long' }));
+  const period = MN[d.month - 1] + ' ' + d.year, curLabel = 'Mata uang: ' + (IDR ? 'IDR (kurs Rp' + Math.round(d.rate).toLocaleString('id-ID') + ' per USD saat ekspor)' : 'USD');
+  const money = IDR ? '"Rp"#,##0;[Red]-"Rp"#,##0' : '"$"#,##0.00;[Red]-"$"#,##0.00';
+  const ser = ms => { const x = new Date(ms); return Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 864e5 + 25569; };
+  const trunc = {};
+  // sheet rincian: kolom akhir = [Arah, Nilai]; total masuk/keluar memakai SUMIF
+  const detail = (name, key, title, head, widths, items, mk, dirs) => {
+    const rows = [[X.s(title, st.t)], [X.s(period + ' · ' + curLabel, st.n)], [], head.map(h => X.s(h, st.h))], first = rows.length + 1;
+    let a = 0, b = 0;
+    items.forEach(it => { const c = mk(it); rows.push(c); const v = c[c.length - 1].v; if (c[c.length - 2].v === dirs[0]) a += v; else b += v; });
+    const last = Math.max(rows.length, first), dc = X.col(head.length - 2), vc = X.col(head.length - 1), rg = c => c + first + ':' + c + last;
+    rows.push([]);
+    const ra = rows.length + 1;
+    const tot = (label, crit, val) => { const r = []; r[0] = X.s(label, st.tt); for (let i = 1; i < head.length - 1; i++) r[i] = X.s('', st.tt); r[head.length - 1] = X.f('SUMIF(' + rg(dc) + ',"' + crit + '",' + rg(vc) + ')', val, st.mt); return r; };
+    rows.push(tot('Total ' + dirs[0].toLowerCase(), dirs[0], a), tot('Total ' + dirs[1].toLowerCase(), dirs[1], b));
+    trunc[key] = items.length >= 500;
+    return { sheet: { name, cols: widths, freeze: 4, rows }, a: { ref: "'" + name + "'!" + vc + ra, v: a }, b: { ref: "'" + name + "'!" + vc + (ra + 1), v: b } };
+  };
+  const dl = t => X.n(ser(t), st.d), arah = dr => X.s(dr === 'in' ? 'Masuk' : 'Keluar', 0);
+  const sCrypto = detail('Crypto', 'crypto', 'Crypto: mutasi transaksi', ['Tanggal', 'Wallet', 'Tipe', 'Simbol', 'Jumlah', 'Harga/unit', 'Biaya', 'Arah', 'Nilai'], [12, 18, 12, 10, 14, 14, 12, 10, 16], d.detail.crypto,
+    t => [dl(t.date), X.s(t.wallet || '', 0), X.s(TL[t.type] || t.type, 0), X.s(t.symbol, 0), X.n(t.qty, st.q), X.n(cv(t.price), st.m), X.n(cv(t.fee), st.m), arah(t.dir), X.n(cv(t.usd), st.m)], ['Masuk', 'Keluar']);
+  const sMan = detail('Manual-DeFi', 'manual', 'Posisi manual / DeFi: mutasi saldo', ['Tanggal', 'Wallet', 'Jaringan', 'Protokol', 'Token', 'Tipe', 'Perubahan jumlah', 'Harga/unit', 'Arah', 'Nilai'], [12, 16, 12, 20, 10, 14, 16, 14, 10, 16], d.detail.manual,
+    t => [dl(t.date), X.s(t.wallet || '', 0), X.s(t.chain ? chainName(t.chain) : '-', 0), X.s(t.protocol || '-', 0), X.s(t.symbol, 0), X.s(KL[t.kind] || '-', 0), X.n(t.delta, st.q), X.n(cv(t.price), st.m), arah(t.dir), X.n(cv(t.usd), st.m)], ['Masuk', 'Keluar']);
+  const sStk = detail('Saham', 'stock', 'Saham: transaksi', ['Tanggal', 'Ticker', 'Tipe', 'Jumlah', 'Harga (mata uang asal)', 'Mata uang', 'Biaya', 'Arah', 'Nilai'], [12, 16, 10, 12, 20, 10, 12, 10, 16], d.detail.stock,
+    t => [dl(t.date), X.s(t.ticker, 0), X.s(t.type === 'buy' ? 'Beli' : 'Jual', 0), X.n(t.qty, st.q), X.n(t.price, st.q), X.s(t.cur, 0), X.n(t.fee, st.q), arah(t.dir), X.n(cv(t.usd), st.m)], ['Masuk', 'Keluar']);
+  const sFund = detail('Reksa', 'fund', 'Reksa dana: transaksi', ['Tanggal', 'Reksa', 'Tipe', 'Unit', 'NAV', 'Mata uang', 'Biaya', 'Arah', 'Nilai'], [12, 24, 10, 14, 14, 10, 12, 10, 16], d.detail.fund,
+    t => [dl(t.date), X.s(t.fund, 0), X.s(t.type === 'buy' ? 'Beli' : 'Jual', 0), X.n(t.units, st.q), X.n(t.nav, st.q), X.s(t.cur, 0), X.n(t.fee, st.q), arah(t.dir), X.n(cv(t.usd), st.m)], ['Masuk', 'Keluar']);
+  const sGame = detail('Game', 'game', 'Game: modal dan hasil (berdiri sendiri)', ['Tanggal', 'Game', 'Akun', 'Jalur', 'Kategori', 'Nominal asal', 'Mata uang', 'Jenis', 'Nilai'], [12, 18, 14, 10, 20, 16, 10, 10, 16], d.detail.game,
+    t => [dl(t.date), X.s(t.game, 0), X.s(t.account || '', 0), X.s(GPL[t.path] || t.path, 0), X.s(t.cat || '', 0), X.n(t.amount, st.q), X.s(t.cur, 0), X.s(t.kind === 'modal' ? 'Modal' : 'Hasil', 0), X.n(cv(t.usd), st.m)], ['Modal', 'Hasil']);
+  // deposito: rumus bunga bersih = akhir - awal - masuk + keluar
+  const dh = ['Bank / produk', 'Pokok', 'Bunga %', 'Pajak %', 'ARO', 'Mulai', 'Jatuh tempo', 'Saldo awal', 'Penempatan', 'Pencairan', 'Bunga bersih', 'Saldo akhir'];
+  const drows = [[X.s('Deposito: rekap bulanan', st.t)], [X.s(period + ' · ' + curLabel + ' · estimasi bersih setelah pajak bunga, penalti pencairan dini tidak dihitung', st.n)], [], dh.map(h => X.s(h, st.h))];
+  const f1 = drows.length + 1, sums = { o: 0, i: 0, u: 0, y: 0, c: 0 };
+  d.detail.deposit.forEach(x => {
+    const r = drows.length + 1, o = cv(x.open), i = cv(x.in), u = cv(x.out), c = cv(x.close), y = c - o - i + u;
+    sums.o += o; sums.i += i; sums.u += u; sums.y += y; sums.c += c;
+    drows.push([X.s(x.bank, 0), X.n(cv(x.principal), st.m), X.n(x.rate / 100, st.p), X.n(x.tax / 100, st.p), X.s(x.aro ? 'Ya' : 'Tidak', 0), X.n(ser(x.start), st.d), X.n(ser(x.maturity), st.d), X.n(o, st.m), X.n(i, st.m), X.n(u, st.m), X.f('ROUND(L' + r + '-H' + r + '-I' + r + '+J' + r + ',6)', y, st.m), X.n(c, st.m)]);
+  });
+  const fl = Math.max(drows.length, f1), dtr = drows.length + 2;
+  drows.push([]);
+  const tr = [X.s('Total', st.tt), X.s('', st.tt), X.s('', st.tt), X.s('', st.tt), X.s('', st.tt), X.s('', st.tt), X.s('', st.tt)];
+  [['H', 'o'], ['I', 'i'], ['J', 'u'], ['K', 'y'], ['L', 'c']].forEach(p => tr.push(X.f('SUM(' + p[0] + f1 + ':' + p[0] + fl + ')', sums[p[1]], st.mt)));
+  drows.push(tr);
+  const sDep = { name: 'Deposito', cols: [24, 16, 10, 10, 8, 12, 12, 16, 16, 16, 16, 16], freeze: 4, rows: drows };
+  // ringkasan
+  const IR = ['crypto', 'manual', 'stock', 'fund', 'deposit'], refs = { crypto: sCrypto, manual: sMan, stock: sStk, fund: sFund };
+  const sr = [[X.s('Laporan Pembukuan Bulanan', st.t)], [X.s(period + ' · ' + curLabel, st.n)], [],
+    ['Instrumen', 'Saldo Awal Bulan', 'Mutasi Masuk / Beli', 'Mutasi Keluar / Jual', 'Bunga / Dividen / Imbal Hasil Bersih', 'Perubahan Nilai', 'Saldo Akhir Bulan'].map(h => X.s(h, st.h))];
+  const r0 = sr.length + 1, T = { o: 0, i: 0, u: 0, y: 0, c: 0, p: 0 };
+  IR.forEach((key, idx) => {
+    const x = d.rows.find(r => r.key === key), rn = r0 + idx, rf = refs[key], dep = key === 'deposit';
+    const o = dep ? sums.o : cv(x.open), c = dep ? sums.c : cv(x.close), i = dep ? sums.i : cv(x.in), u = dep ? sums.u : cv(x.out), y = dep ? sums.y : cv(x.yield), p = c - o - i + u - y;
+    const cI = dep ? X.f("Deposito!I" + dtr, i, st.m) : (rf && !trunc[key] ? X.f(rf.a.ref, i, st.m) : X.n(i, st.m));
+    const cU = dep ? X.f("Deposito!J" + dtr, u, st.m) : (rf && !trunc[key] ? X.f(rf.b.ref, u, st.m) : X.n(u, st.m));
+    T.o += o; T.i += i; T.u += u; T.y += y; T.c += c; T.p += p;
+    sr.push([X.s(x.label, st.b), dep ? X.f('Deposito!H' + dtr, o, st.m) : X.n(o, st.m), cI, cU, dep ? X.f('Deposito!K' + dtr, y, st.m) : X.n(y, st.m), X.f('ROUND(G' + rn + '-B' + rn + '-C' + rn + '+D' + rn + '-E' + rn + ',6)', p, st.m), dep ? X.f('Deposito!L' + dtr, c, st.m) : X.n(c, st.m)]);
+  });
+  const re = r0 + IR.length - 1, gt = [X.s('GRAND TOTAL', st.tt)];
+  [['B', 'o'], ['C', 'i'], ['D', 'u'], ['E', 'y'], ['F', 'p'], ['G', 'c']].forEach(c => gt.push(X.f('SUM(' + c[0] + r0 + ':' + c[0] + re + ')', T[c[1]], st.mt)));
+  sr.push(gt);
+  const gm = d.memo.game, gR = sr.length + 2;
+  sr.push([], [X.s('Memo (berdiri sendiri, tidak masuk Grand Total)', st.b)],
+    [X.s('Game: total modal', 0), trunc.game ? X.n(cv(gm.in), st.m) : X.f(sGame.a.ref, cv(gm.in), st.m)],
+    [X.s('Game: total hasil', 0), trunc.game ? X.n(cv(gm.out), st.m) : X.f(sGame.b.ref, cv(gm.out), st.m)],
+    [X.s('Game: keuntungan bersih', st.b), X.f('B' + (gR + 2) + '-B' + (gR + 1), cv(gm.net), st.mb)]);
+  sr.push([], [X.s('Catatan', st.b)]);
+  d.notes.concat(Object.keys(trunc).filter(x => trunc[x]).map(x => 'Rincian ' + x + ' dibatasi 500 baris; Ringkasan memakai total penuh.'), ['Perubahan Nilai = Saldo Akhir - Saldo Awal - Masuk + Keluar - Bunga (rumus aktif). Mutasi memakai harga saat transaksi; konversi mata uang memakai kurs saat laporan dibuat.']).forEach(n => sr.push([X.s(n, st.n)]));
+  const sumSheet = { name: 'Ringkasan', cols: [26, 20, 20, 20, 24, 20, 20], freeze: 4, rows: sr };
+  const blob = XL.build([sumSheet, sCrypto.sheet, sMan.sheet, sStk.sheet, sFund.sheet, sDep, sGame.sheet], money);
+  const a = H('a', { href: URL.createObjectURL(blob), download: 'laporan-pembukuan-' + d.year + '-' + String(d.month).padStart(2, '0') + '.xlsx' });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+function pRep() {
+  const R = S.rp, nowY = new Date().getFullYear(), yrs = [];
+  for (let y = nowY; y >= nowY - 4; y--) yrs.push(y);
+  const MN = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString('id-ID', { month: 'long' }));
+  const load = () => {
+    const my = ++R.req; R.busy = true; R.err = ''; R.data = null; R.tried = true; render();
+    api('report', { year: R.y, month: R.m }, 90000).then(d => { if (my === R.req) R.data = d; }, e => { if (my === R.req) R.err = e.message; }).finally(() => { if (my === R.req) { R.busy = false; if (S.page === 'rep') render(); } });
+  };
+  if (!R.tried && !R.busy) setTimeout(load, 0);
+  const d = R.data, chg = x => { const v = x.close - x.open - x.in + x.out - x.yield; return Math.abs(v) < 0.005 ? 0 : v; };
+  let body;
+  if (R.busy || (!R.tried)) body = H('div', { class: 'skel', style: 'height:180px' });
+  else if (R.err) body = H('div', { class: 'card warn' }, 'Gagal memuat laporan: ' + R.err);
+  else if (d) {
+    const tot = k => d.rows.reduce((a, x) => a + x[k], 0), tc = d.rows.reduce((a, x) => a + chg(x), 0);
+    const cls = v => v > 0.005 ? 'up' : v < -0.005 ? 'dn' : '';
+    const sg = v => (v > 0.005 ? '+' : '') + usd(v);
+    body = H('div', {},
+      H('div', { class: 'card' }, H('h2', {}, MN[d.month - 1] + ' ' + d.year, H('span', { class: 'mu', style: 'text-transform:none' }, d.live ? 'bulan berjalan' : 'final')),
+        H('div', { class: 'rtw' }, H('table', { class: 'rt' },
+          H('thead', {}, H('tr', {}, ['Instrumen', 'Saldo awal', 'Masuk / beli', 'Keluar / jual', 'Bunga / div. bersih', 'Perubahan nilai', 'Saldo akhir'].map(h => H('th', {}, h)))),
+          H('tbody', {}, d.rows.map(x => H('tr', {}, H('td', {}, x.label), H('td', {}, usd(x.open)), H('td', {}, usd(x.in)), H('td', {}, usd(x.out)), H('td', { class: cls(x.yield) }, sg(x.yield)), H('td', { class: cls(chg(x)) }, sg(chg(x))), H('td', {}, usd(x.close)))),
+            H('tr', { class: 'tt' }, H('td', {}, 'Grand total'), H('td', {}, usd(tot('open'))), H('td', {}, usd(tot('in'))), H('td', {}, usd(tot('out'))), H('td', {}, sg(tot('yield'))), H('td', {}, sg(tc)), H('td', {}, usd(tot('close')))))))),
+      H('div', { class: 'card' }, H('h2', {}, 'Memo Game'), kv('Total modal', usd(d.memo.game.in)), kv('Total hasil', usd(d.memo.game.out)), kv('Keuntungan bersih', sg(d.memo.game.net)),
+        H('p', { class: 'mu', style: 'font-size:11.5px;margin-top:6px' }, 'Berdiri sendiri, tidak masuk Grand Total.')),
+      d.notes.length ? H('div', { class: 'card' }, H('h2', {}, 'Catatan'), d.notes.map(n => H('p', { class: 'mu', style: 'font-size:12px;margin:0 0 6px' }, '• ' + n))) : null,
+      H('button', { class: 'btn', style: 'width:100%', onclick: () => { try { repXlsx(d); toast('File .xlsx diunduh'); } catch (e) { toast('Gagal membuat file: ' + e.message); } } }, 'Export .xlsx'),
+      S.cur === 'IDR' && !(d.rate > 0) ? H('p', { class: 'warn', style: 'font-size:12px;margin-top:6px' }, 'Kurs IDR belum tersedia: file diekspor dalam USD.') : null);
+  } else body = null;
+  const sel = (name, opts, v, fn) => H('select', { 'aria-label': name, style: 'flex:1;margin:0', onchange: e => fn(+e.target.value) }, opts.map(o => H('option', { value: o[0], selected: o[0] === v }, o[1])));
+  return H('div', {}, H('div', { class: 'card' }, H('div', { style: 'display:flex;gap:8px' },
+    sel('Bulan', MN.map((n, i) => [i + 1, n]), R.m, v => { R.m = v; load(); }), sel('Tahun', yrs.map(y => [y, String(y)]), R.y, v => { R.y = v; load(); }))), body);
 }
 
 /* ---- 5. pengaturan (berjenjang) ---- */
@@ -1333,18 +1588,18 @@ function pAut() {
     H('p', { class: 'mu', style: 'padding:0 4px' }, 'Jadwal server tetap mengikuti mode di Jadwal & hemat API (disarankan Hemat: wallet tiap 6 jam). Tombol ↻ tetap melakukan sync penuh manual. Saat offline, aplikasi hanya menampilkan cache.'));
 }
 function vSet() {
-  if (S.page) return { kon: pKon, upd: pUpd, quota: pQuota, src: pSrc, jad: pJad, aut: pAut, spam: pSpam, log: pLog, ttg: pTtg }[S.page]();
+  if (S.page) return { kon: pKon, upd: pUpd, quota: pQuota, src: pSrc, jad: pJad, aut: pAut, rep: pRep, spam: pSpam, log: pLog, ttg: pTtg }[S.page]();
   const mode = (S.d && S.d.meta && S.d.meta.schedule) || 'normal', ML = { manual: 'Manual saja', hemat: 'Hemat', normal: 'Normal' };
   const it = (p, t, d, pip) => tap(H('div', { class: 'row' }, H('div', { class: 'g' }, H('b', {}, t), H('span', { class: 'mu' }, d)), pip ? H('i', { class: 'pip2' }) : null, H('span', { class: 'mu' }, '›')), () => openPage(p));
   return H('div', { class: 'card' }, it('kon', 'Koneksi & keamanan', 'URL, token, PIN'), it('upd', 'Pembaruan', 'v' + APP_VERSION + (S.newer ? ' · versi baru tersedia' : ''), S.newer),
-    it('src', 'Status sumber data', 'Tes koneksi tiap penyedia'), it('jad', 'Jadwal & hemat API', 'Mode: ' + ML[mode]), it('aut', 'Pembaruan otomatis', AR.ab() ? 'A + B' + (AR.c() ? ' + C' : '') + ' saat dibuka' : 'Nonaktif'), it('quota', 'Kuota & limit API', 'Sisa kredit dan pemakaian'),
+    it('src', 'Status sumber data', 'Tes koneksi tiap penyedia'), it('jad', 'Jadwal & hemat API', 'Mode: ' + ML[mode]), it('rep', 'Laporan pembukuan bulanan', 'Semua instrumen · export .xlsx'), it('aut', 'Pembaruan otomatis', AR.ab() ? 'A + B' + (AR.c() ? ' + C' : '') + ' saat dibuka' : 'Nonaktif'), it('quota', 'Kuota & limit API', 'Sisa kredit dan pemakaian'),
     it('spam', 'Spam & disembunyikan', 'Kelola daftar'), it('log', 'Log server', '150 log terakhir'), it('ttg', 'Tentang', 'Versi dan build'));
 }
 
 /* ---- kerangka, gerbang, boot ---- */
 function quick() {
   sheet('Aksi cepat',
-    [['Tambah wallet', walAdd], ['Tambah transaksi crypto', txForm], ['Tambah transaksi saham', () => stkForm()], ['Tambah transaksi reksa', () => fundForm()], ['Tambah deposito', () => depForm()], ['Catat Game (modal / hasil)', () => gameForm()], ['Impor CSV transaksi', csvImport], ['Sync semua (sama dengan ↻)', () => { closeSheet(); run(() => api('sync'), 'Sync selesai'); }]]
+    [['Tambah wallet', walAdd], ['Tambah transaksi crypto', txForm], ['Tambah transaksi saham', () => stkForm()], ['Posisi manual / DeFi', () => posForm()], ['Tambah transaksi reksa', () => fundForm()], ['Tambah deposito', () => depForm()], ['Catat Game (modal / hasil)', () => gameForm()], ['Impor CSV transaksi', csvImport], ['Sync semua (sama dengan ↻)', () => { closeSheet(); run(() => api('sync'), 'Sync selesai'); }]]
       .map(x => tap(H('div', { class: 'row' }, H('b', {}, x[0]), H('span', { class: 'mu', style: 'margin-left:auto' }, '›')), x[1])));
 }
 const fabGo = () => (S.tab === 'trx' ? txForm : S.tab === 'stk' ? (S.ik === 'fund' ? () => fundForm() : S.ik === 'dep' ? () => depForm() : () => stkForm()) : S.tab === 'game' ? () => gameForm() : S.tab === 'ast' && S.gm === 'wallet' ? walAdd : quick)();
