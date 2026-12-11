@@ -418,7 +418,7 @@ function vSum() {
   const stat = (l, c) => H('div', { class: 'st3' }, H('span', { class: 'mu' }, l), c ? [H('b', { class: c.usd >= 0 ? 'up' : 'dn' }, (c.usd >= 0 ? '+' : '') + usd(c.usd)), H('span', { class: c.usd >= 0 ? 'up' : 'dn', style: 'font-size:12px' }, pct(c.pct) + (c.excl && c.excl.length ? ' *' : ''))] : H('b', { class: 'mu', style: 'font-weight:500' }, 'menunggu data'));
   return H('div', {},
     H('div', { class: 'card hero' },
-      H('div', { class: 'hrow' }, H('span', { class: 'mu' }, 'Total kekayaan')),
+      H('div', { class: 'hrow' }, H('span', { class: 'mu' }, 'Total Portofolio')),
       H('div', { class: 'hmain' },
         H('div', {}, H('div', { class: 'big' }, usd(v.total)), H('div', { class: 'mu' }, sec)),
         H('div', { class: 'hside' }, H('div', {}, H('span', { class: 'mu' }, 'Aset likuid'), H('b', {}, usd(v.liquid))), H('div', {}, H('span', { class: 'mu' }, 'Aset locked (stake/deposito)'), H('b', {}, usd(v.locked))))),
